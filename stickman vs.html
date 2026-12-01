@@ -1,0 +1,2511 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+
+    <title>Stickman Battle: Anime Edition</title>
+    <style>
+#touch-controls {
+    display: none; /* Sembunyikan secara default di komputer/laptop */
+    justify-content: space-between; align-items: flex-end;
+    margin-top: 10px; gap: 10px; touch-action: none;
+}
+
+/* Munculkan otomatis hanya di perangkat layar sentuh (HP & Tablet) */
+@media (hover: none) and (pointer: coarse) {
+    #touch-controls {
+        display: flex;
+    }
+    .controls-hint {
+        display: none; /* Sembunyikan teks petunjuk keyboard di HP agar layar lebih lega */
+    }
+}
+.dpad-group, .action-group { display: grid; gap: 6px; }
+.dpad-group { grid-template-columns: repeat(3, 52px); }
+.action-group { grid-template-columns: repeat(3, 58px); }
+.t-btn {
+    height: 48px; background: rgba(30, 41, 59, 0.9); color: #fff;
+    border: 1px solid #475569; border-radius: 10px; font-weight: bold; font-size: 0.85rem;
+}
+.t-btn:active { background: #3b82f6; transform: scale(0.95); }
+.t-btn.skill { background: rgba(239, 68, 68, 0.85); border-color: #fca5a5; }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            user-select: none;
+        }
+        body {
+            background-color: #0d0f14;
+            color: #ffffff;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            overflow-y: auto; padding: 10px 0;
+        }
+       #select-screen {
+    position: relative;
+    background: radial-gradient(circle at center, #262f45 0%, #11151f 100%);
+    padding: 20px 25px;
+    border-radius: 16px;
+    box-shadow: 0 15px 40px rgba(0,0,0,0.85);
+    max-width: 960px;
+    width: 96%;
+    border: 2px solid #334155;
+    overflow: hidden;
+}
+.select-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 5px;
+}
+.player-tag {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: rgba(15, 23, 42, 0.8);
+    padding: 6px 14px;
+    border-radius: 10px;
+    border: 1px solid rgba(255,255,255,0.15);
+}
+.badge-1p, .badge-2p {
+    color: white;
+    font-weight: 900;
+    padding: 3px 8px;
+    border-radius: 6px;
+    font-size: 0.9rem;
+}
+.badge-1p { background: #3b82f6; }
+.badge-2p { background: #ef4444; }
+.select-title {
+    font-size: 1.7rem;
+    font-weight: 900;
+    text-transform: uppercase;
+}
+.ai-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.8rem;
+    color: #cbd5e1;
+    cursor: pointer;
+}
+.preview-stage {
+    position: relative;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    height: 250px;
+    margin: 5px 0 15px 0;
+    background: linear-gradient(180deg, rgba(15,23,42,0.2) 0%, rgba(15,23,42,0.75) 100%);
+    border-radius: 12px;
+    border: 1px solid rgba(255,255,255,0.08);
+}
+.preview-side {
+    width: 44%;
+    height: 100%;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+}
+.preview-canvas { width: 240px; height: 210px; display: block; }
+.preview-info {
+    position: absolute;
+    bottom: 12px;
+    width: 90%;
+    background: rgba(15, 23, 42, 0.88);
+    padding: 8px 14px;
+    border-radius: 8px;
+}
+.p1-info { left: 14px; border-left: 4px solid #3b82f6; text-align: left; }
+.p2-info { right: 14px; border-right: 4px solid #ef4444; text-align: right; }
+.preview-char-name { font-size: 1.25rem; font-weight: 800; }
+.preview-skill-tag { font-size: 0.8rem; color: #e2e8f0; margin-top: 2px; }
+.vs-emblem {
+    font-size: 3.4rem;
+    font-weight: 900;
+    font-style: italic;
+    background: linear-gradient(180deg, #fde047 0%, #f97316 50%, #dc2626 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+.roster-panel {
+    background: rgba(15, 23, 42, 0.85);
+    padding: 12px 16px;
+    border-radius: 12px;
+    border: 1px solid #334155;
+    margin-bottom: 16px;
+}
+.roster-hint {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.78rem;
+    color: #94a3b8;
+    margin-bottom: 10px;
+}
+.roster-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; }
+.roster-slot {
+    position: relative;
+    background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+    border: 2px solid #475569;
+    border-radius: 10px;
+    padding: 10px 8px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+.roster-slot.p1-active { border-color: #3b82f6; box-shadow: 0 0 15px rgba(59, 130, 246, 0.5); }
+.roster-slot.p2-active { border-color: #ef4444; box-shadow: 0 0 15px rgba(239, 68, 68, 0.5); }
+.roster-slot.both-active { border-color: #a855f7; box-shadow: 0 0 18px rgba(168, 85, 247, 0.65); }
+.cursor-badges {
+    position: absolute; top: -9px; left: 6px; right: 6px;
+    display: flex; justify-content: space-between; pointer-events: none;
+}
+.slot-badge { font-size: 0.68rem; font-weight: 900; padding: 1px 6px; border-radius: 4px; color: #fff; }
+.slot-badge.b1 { background: #3b82f6; }
+.slot-badge.b2 { background: #ef4444; }
+.slot-avatar { width: 56px; height: 56px; border-radius: 8px; background: #0b0f19; margin-bottom: 6px; }
+.slot-name { font-size: 0.85rem; font-weight: 700; }
+.slot-hp { font-size: 0.7rem; color: #94a3b8; }
+
+        #start-btn {
+            background: linear-gradient(90deg, #ff4b2b, #ff416c);
+            color: white;
+            border: none;
+            padding: 14px 40px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            border-radius: 30px;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        #start-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 5px 20px rgba(255, 65, 108, 0.4);
+        }
+        #game-container {
+            display: none;
+            position: relative;
+            width: 960px;
+            max-width: 98vw;
+        }
+        canvas {
+            background: radial-gradient(circle at center, #1e2536 0%, #0f131c 100%);
+            border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.8);
+            width: 100%;
+            height: auto;
+            display: block;
+            border: 1px solid #2d3748;
+        }
+        .hud {
+            position: absolute;
+            top: 20px;
+            left: 25px;
+            right: 25px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            pointer-events: none;
+        }
+        .hp-wrapper {
+            width: 38%;
+        }
+        .center-hud {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+            pointer-events: auto;
+        }
+        .ingame-menu {
+            display: flex;
+            gap: 6px;
+        }
+        .ingame-btn {
+            background: rgba(30, 41, 59, 0.85);
+            color: #e2e8f0;
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            padding: 5px 10px;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .ingame-btn:hover { background: #3b82f6; color: #fff; }
+        .ingame-btn.menu-btn:hover { background: #ef4444; }
+        .hp-info {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 5px;
+            font-weight: bold;
+            font-size: 0.95rem;
+            text-shadow: 1px 1px 3px #000;
+        }
+        .bar-bg {
+            width: 100%;
+            height: 16px;
+            background: rgba(0, 0, 0, 0.6);
+            border-radius: 8px;
+            overflow: hidden;
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+        .hp-fill {
+            height: 100%;
+            width: 100%;
+            transition: width 0.15s ease-out;
+        }
+        .chakra-bg {
+            width: 70%;
+            height: 8px;
+            background: rgba(0, 0, 0, 0.6);
+            border-radius: 4px;
+            margin-top: 5px;
+            overflow: hidden;
+        }
+        .chakra-fill {
+            height: 100%;
+            width: 100%;
+            background: #38bdf8;
+            transition: width 0.1s linear;
+        }
+
+        .controls-hint {
+            margin-top: 12px;
+            display: flex;
+            justify-content: space-between;
+            gap: 15px;
+            font-size: 0.85rem;
+            color: #9aa4bf;
+            background: #161a23;
+            padding: 10px 20px;
+            border-radius: 8px;
+            flex-wrap: wrap;
+        }
+        #winner-overlay {
+            display: none;
+            position: absolute;
+            inset: 0;
+            background: rgba(13, 15, 20, 0.85);
+            border-radius: 12px;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 10;
+        }
+        #winner-text {
+            font-size: 2.5rem;
+            font-weight: bold;
+            margin-bottom: 20px;
+            text-shadow: 0 0 20px rgba(255,255,255,0.5);
+        }
+        .btn-group button {
+            padding: 10px 24px;
+            margin: 0 8px;
+            border: none;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 1rem;
+        }
+        .btn-rematch { background: #3b82f6; color: white; }
+        .btn-menu { background: #475569; color: white; }
+.round-dots { display: flex; gap: 6px; margin-top: 4px; }
+.dot { width: 12px; height: 12px; border-radius: 50%; background: rgba(255,255,255,0.2); border: 1px solid #94a3b8; }
+.dot.win-p1 { background: #3b82f6; box-shadow: 0 0 8px #3b82f6; border-color: #fff; }
+.dot.win-p2 { background: #ef4444; box-shadow: 0 0 8px #ef4444; border-color: #fff; }
+.mobile-pick-toggle {
+    display: none;
+    justify-content: center;
+    gap: 10px;
+    margin-bottom: 10px;
+}
+.pick-mode-btn {
+    padding: 6px 16px;
+    border-radius: 8px;
+    border: 2px solid #475569;
+    background: #1e293b;
+    color: #cbd5e1;
+    font-weight: 800;
+    font-size: 0.85rem;
+    cursor: pointer;
+}
+.pick-mode-btn.active-1p {
+    border-color: #3b82f6;
+    background: rgba(59, 130, 246, 0.25);
+    color: #ffffff;
+}
+.pick-mode-btn.active-2p {
+    border-color: #ef4444;
+    background: rgba(239, 68, 68, 0.25);
+    color: #ffffff;
+}
+
+@media (hover: none) and (pointer: coarse) {
+    .mobile-pick-toggle { display: flex; }
+    .roster-hint { display: none; }
+}
+
+    </style>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+
+</head>
+<body>
+
+   <div id="select-screen">
+    <div class="select-header">
+        <div class="player-tag">
+            <span class="badge-1p">1P</span>
+            <label class="ai-switch"><input type="checkbox" id="p1-ai-checkbox"> Mode AI</label>
+        </div>
+        <div class="select-title">Character Select</div>
+        <div class="player-tag">
+            <label class="ai-switch"><input type="checkbox" id="p2-ai-checkbox" checked> Mode AI</label>
+            <span class="badge-2p">2P</span>
+        </div>
+    </div>
+
+    <div class="preview-stage">
+        <div class="preview-side">
+            <canvas id="p1-preview-canvas" class="preview-canvas" width="240" height="210"></canvas>
+            <div class="preview-info p1-info">
+                <div class="preview-char-name" id="p1-preview-name" style="color: #f97316;">Baki Hanma</div>
+                <div class="preview-skill-tag">⚡ Jurus: <span id="p1-preview-skill">Demon Back Rush</span></div>
+            </div>
+        </div>
+
+        <div class="vs-emblem">VS</div>
+
+        <div class="preview-side">
+            <canvas id="p2-preview-canvas" class="preview-canvas" width="240" height="210"></canvas>
+            <div class="preview-info p2-info">
+                <div class="preview-char-name" id="p2-preview-name" style="color: #ef4444;">Madara Uchiha</div>
+                <div class="preview-skill-tag"><span id="p2-preview-skill">Majestic Destroyer Flame</span> :Jurus ⚡</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="roster-panel">
+        <div class="roster-hint">
+            <span>🖱️ <strong>Klik Kiri</strong> untuk pilih <strong>1P</strong></span>
+            <span>🖱️ <strong>Klik Kanan</strong> untuk pilih <strong>2P</strong></span>
+        </div>
+<div class="mobile-pick-toggle">
+            <button type="button" id="pick-1p-btn" class="pick-mode-btn active-1p" onclick="setMobilePickTarget(1)">🔵 Pilih Karakter 1P</button>
+            <button type="button" id="pick-2p-btn" class="pick-mode-btn" onclick="setMobilePickTarget(2)">🔴 Pilih Karakter 2P</button>
+        </div>
+        <div class="roster-grid" id="roster-grid"></div>
+    </div>
+
+    <div style="text-align: center;">
+<div style="background: rgba(15,23,42,0.9); border: 1px solid #38bdf8; border-radius: 10px; padding: 10px; margin-bottom: 12px; text-align: center;">
+    <div style="font-size: 0.85rem; color: #38bdf8; font-weight: bold; margin-bottom: 6px;">🌐 MAIN ONLINE JARAK JAUH (P2P)</div>
+    <div id="online-status" style="font-size: 0.8rem; color: #cbd5e1; margin-bottom: 8px;">Menyiapkan Kode Room kamu...</div>
+    <div style="display: flex; justify-content: center; gap: 8px; flex-wrap: wrap;">
+        <input type="text" id="join-room-input" placeholder="Masukkan Kode Room Teman" style="padding: 6px 10px; border-radius: 6px; border: 1px solid #475569; background: #1e293b; color: white;">
+        <button type="button" onclick="joinOnlineRoom()" style="padding: 6px 14px; border-radius: 6px; border: none; background: #10b981; color: white; font-weight: bold; cursor: pointer;">Gabung ke Teman</button>
+    </div>
+</div>
+
+        <button id="start-btn">MULAI PERTARUNGAN</button>
+    </div>
+</div>
+
+
+    <div id="game-container">
+        <div class="hud">
+            <div class="hp-wrapper">
+                <div class="hp-info">
+                    <span id="p1-name">Player 1</span>
+                    <span id="p1-hp-text">250 / 250</span>
+                </div>
+                <div class="bar-bg"><div class="hp-fill" id="p1-hp" style="background: #3b82f6;"></div></div>
+                <div class="chakra-bg"><div class="chakra-fill" id="p1-energy"></div></div>
+                <div class="round-dots" id="p1-rounds"><div class="dot"></div><div class="dot"></div></div>
+
+            </div>
+
+            <div class="center-hud">
+                <div id="round-label" style="font-size: 0.85rem; font-weight: 800; color: #cbd5e1;">ROUND 1</div>
+                <div style="font-weight: bold; font-size: 1.5rem; color: #facc15;">VS</div>
+                <div class="ingame-menu">
+                    <button class="ingame-btn" onclick="startGame(true)">↻ Restart</button>
+                    <button class="ingame-btn menu-btn" onclick="backToMenu()">⇄ Ganti Karakter</button>
+                </div>
+            </div>
+
+            <div class="hp-wrapper" style="display: flex; flex-direction: column; align-items: flex-end;">
+                <div class="hp-info" style="width: 100%;">
+                    <span id="p2-hp-text">250 / 250</span>
+                    <span id="p2-name">Player 2</span>
+                </div>
+                <div class="bar-bg"><div class="hp-fill" id="p2-hp" style="background: #ef4444; float: right;"></div></div>
+                <div class="chakra-bg"><div class="chakra-fill" id="p2-energy" style="float: right;"></div></div>
+                                      <div class="round-dots" id="p2-rounds"><div class="dot"></div><div class="dot"></div></div>
+
+            </div>
+        </div>
+
+        <canvas id="gameCanvas" width="960" height="500"></canvas>
+
+        <div id="winner-overlay">
+            <div id="winner-text">PLAYER 1 MENANG!</div>
+            <div class="btn-group">
+                <button class="btn-rematch" onclick="startGame(true)">Main Lagi</button>
+                <button class="btn-menu" onclick="backToMenu()">Ganti Karakter</button>
+            </div>
+        </div>
+
+ <div id="touch-controls">
+            <div class="dpad-group">
+                <button class="t-btn" data-key="KeyQ">Dash ◄</button>
+                <button class="t-btn" data-key="KeyW">▲</button>
+                <button class="t-btn" data-key="KeyE">Dash ►</button>
+                <button class="t-btn" data-key="KeyA">◄</button>
+                <button class="t-btn" data-key="KeyS">▼</button>
+                <button class="t-btn" data-key="KeyD">►</button>
+            </div>
+            <div class="action-group">
+                <button class="t-btn" data-key="KeyC">Tangkis</button>
+                <button class="t-btn" data-key="KeyF">Pukul</button>
+                <button class="t-btn" data-key="KeyR">Tendang</button>
+                <div></div>
+                <button class="t-btn skill" style="grid-column: span 2;" data-key="KeyG">⚡ JURUS</button>
+            </div>
+        </div>
+
+        <div class="controls-hint">
+            <div id="p1-controls-text"><strong>P1:</strong> [A/D] Gerak • [W] Lompat • [S] Jongkok • [C] Tangkis • [Q/E] Dash • [F] Kombo Pukul • [R] Kombo Tendang • [G] Jurus</div>
+            <div id="p2-controls-text"><strong>P2 (AI):</strong> Dikendalikan Komputer</div>
+        </div>
+    </div>
+
+    <script>
+        const CHARACTERS = {
+            baki: {
+                id: 'baki',
+                name: 'Baki Hanma',
+                color: '#f97316',
+                auraColor: 'rgba(239, 68, 68, 0.6)',
+                maxHp: 260,
+                speed: 6.5,
+                jumpPower: -15,
+                attackDamage: 7,
+                skillName: 'Demon Back Rush',
+                skillCost: 45,
+                headband: null,
+                hairStyle: 'baki',
+                flyOnUlti: false,
+ ultiColor: '#dc2626',       // Warna aura & tubuh saat Ultimate Mode
+    ultiDamageBonus: 1.5,       // Pengali damage (1.5x lipat)
+    ultiSpeedBonus: 1.35,       // Pengali kecepatan (1.35x lipat)
+    ultiDrainRate: 0.28         // Kecepatan habisnya bar lingkaran per frame
+            },
+            minato: {
+                id: 'minato',
+                name: 'Minato Namikaze',
+                color: '#facc15',
+                auraColor: 'rgba(250, 204, 21, 0.6)',
+                maxHp: 240,
+                speed: 8.5,
+                jumpPower: -16,
+                attackDamage: 5.5,
+                skillName: 'Flying Raijin Rasengan',
+                skillCost: 50,
+                headband: '#3b82f6',
+                hairStyle: 'minato',
+                flyOnUlti: false,
+ ultiColor: '#fef08a',
+    ultiDamageBonus: 1.4,
+    ultiSpeedBonus: 1.5,
+    ultiDrainRate: 0.30
+            },
+            sasuke: {
+                id: 'sasuke',
+                name: 'Sasuke Uchiha',
+                color: '#a855f7',
+                auraColor: 'rgba(168, 85, 247, 0.6)',
+                maxHp: 245,
+                speed: 7.5,
+                jumpPower: -15.5,
+                attackDamage: 6,
+                skillName: 'Chidori Dash',
+                skillCost: 45,
+                headband: '#1e293b',
+                hairStyle: 'sasuke',
+                flyOnUlti: true ,
+    ultiColor: '#c084fc',
+    ultiDamageBonus: 1.45,
+    ultiSpeedBonus: 1.35,
+    ultiDrainRate: 0.28
+            },
+            madara: {
+                id: 'madara',
+                name: 'Madara Uchiha',
+                color: '#ef4444',
+                auraColor: 'rgba(220, 38, 38, 0.7)',
+                maxHp: 270,
+                speed: 6.0,
+                jumpPower: -14.5,
+                attackDamage: 8,
+                skillName: 'Majestic Destroyer Flame',
+                skillCost: 55,
+                headband: '#991b1b',
+                hairStyle: 'madara',
+                flyOnUlti: true ,
+  ultiColor: '#ef4444',
+    ultiDamageBonus: 1.6,
+    ultiSpeedBonus: 1.25,
+    ultiDrainRate: 0.25
+            },
+       dio: {
+                id: 'dio',
+                name: 'DIO Brando',
+                color: '#eab308',
+                auraColor: 'rgba(234, 179, 8, 0.75)',
+                maxHp: 265,
+                speed: 7.2,
+                jumpPower: -15.5,
+                attackDamage: 7.5,
+                skillName: 'ZA WARUDO! (Time Stop)',
+                skillCost: 55,
+                headband: null,
+                hairStyle: 'dio',
+                flyOnUlti: true ,
+    ultiColor: '#fde047',
+    ultiDamageBonus: 1.5,
+    ultiSpeedBonus: 1.4,
+    ultiDrainRate: 0.26
+            }
+        };
+
+        let selectedP1 = 'baki';
+        let selectedP2 = 'madara';
+        let isP1AI = false;
+        let isP2AI = true;
+        let mobilePickTarget = 1;
+
+function setMobilePickTarget(playerNum) {
+    mobilePickTarget = playerNum;
+    document.getElementById('pick-1p-btn').className = 'pick-mode-btn' + (playerNum === 1 ? ' active-1p' : '');
+    document.getElementById('pick-2p-btn').className = 'pick-mode-btn' + (playerNum === 2 ? ' active-2p' : '');
+}
+
+
+        let previewAnimId = null;
+let previewP1, previewP2;
+
+function updatePreviewCharacters() {
+    const c1 = CHARACTERS[selectedP1];
+    const c2 = CHARACTERS[selectedP2];
+
+    previewP1 = new Stickman(120, c1, 1, true);
+    previewP1.y = 185;
+
+    previewP2 = new Stickman(120, c2, -1, false);
+    previewP2.y = 185;
+
+    document.getElementById('p1-preview-name').innerText = c1.name;
+    document.getElementById('p1-preview-name').style.color = c1.color;
+    document.getElementById('p1-preview-skill').innerText = c1.skillName;
+
+    document.getElementById('p2-preview-name').innerText = c2.name;
+    document.getElementById('p2-preview-name').style.color = c2.color;
+    document.getElementById('p2-preview-skill').innerText = c2.skillName;
+}
+
+function animateCharacterPreview() {
+    if (document.getElementById('select-screen').style.display === 'none') return;
+
+    const c1Canvas = document.getElementById('p1-preview-canvas');
+    const c2Canvas = document.getElementById('p2-preview-canvas');
+    const ctx1 = c1Canvas.getContext('2d');
+    const ctx2 = c2Canvas.getContext('2d');
+
+    ctx1.clearRect(0, 0, c1Canvas.width, c1Canvas.height);
+    ctx2.clearRect(0, 0, c2Canvas.width, c2Canvas.height);
+
+    if (previewP1) {
+        previewP1.idleTime += 0.08;
+        previewP1.draw(ctx1, 1.55); // Skala 1.55x lebih besar
+    }
+    if (previewP2) {
+        previewP2.idleTime += 0.08;
+        previewP2.draw(ctx2, 1.55);
+    }
+
+    previewAnimId = requestAnimationFrame(animateCharacterPreview);
+}
+
+function renderSelection() {
+    const rosterGrid = document.getElementById('roster-grid');
+    rosterGrid.innerHTML = '';
+
+    Object.values(CHARACTERS).forEach(char => {
+        const isP1 = selectedP1 === char.id;
+        const isP2 = selectedP2 === char.id;
+
+        const slot = document.createElement('div');
+        slot.className = 'roster-slot ' + (isP1 && isP2 ? 'both-active' : isP1 ? 'p1-active' : isP2 ? 'p2-active' : '');
+
+        slot.innerHTML = `
+            <div class="cursor-badges">
+                ${isP1 ? '<span class="slot-badge b1">1P</span>' : '<span></span>'}
+                ${isP2 ? '<span class="slot-badge b2">2P</span>' : '<span></span>'}
+            </div>
+            <canvas class="slot-avatar" width="60" height="60"></canvas>
+            <div class="slot-name" style="color:${char.color}">${char.name}</div>
+            <div class="slot-hp">HP ${char.maxHp}</div>
+        `;
+
+        // Potret mini karakter di kotak bawah
+        const mctx = slot.querySelector('canvas').getContext('2d');
+        const miniChar = new Stickman(30, char, 1, true);
+        miniChar.y = 105;
+        miniChar.draw(mctx, 1.05);
+
+        // Klik Kiri = P1, Klik Kanan = P2
+        slot.onclick = () => {
+    if (mobilePickTarget === 2) {
+        selectedP2 = char.id;
+    } else {
+        selectedP1 = char.id;
+    }
+
+    updatePreviewCharacters();
+    renderSelection();
+};
+        slot.oncontextmenu = (e) => { e.preventDefault(); selectedP2 = char.id; updatePreviewCharacters(); renderSelection(); };
+
+        rosterGrid.appendChild(slot);
+    });
+}
+
+// Jalankan saat halaman dibuka
+
+        document.getElementById('p1-ai-checkbox').addEventListener('change', (e) => {
+            isP1AI = e.target.checked;
+        });
+
+        document.getElementById('p2-ai-checkbox').addEventListener('change', (e) => {
+            isP2AI = e.target.checked;
+        });
+
+        document.getElementById('start-btn').addEventListener('click', () => {
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            document.getElementById('select-screen').style.display = 'none';
+            document.getElementById('game-container').style.display = 'block';
+
+            document.getElementById('p1-controls-text').innerHTML = isP1AI
+                ? '<strong>P1 (AI):</strong> Dikendalikan Komputer'
+                : '<strong>P1:</strong> [A/D] Gerak • [W] Lompat • [S] Jongkok • [C] Tangkis • [Q/E] Dash • [F] Kombo Pukul • [R] Kombo Tendang • [G] Jurus';
+
+            document.getElementById('p2-controls-text').innerHTML = isP2AI
+                ? '<strong>P2 (AI):</strong> Dikendalikan Komputer'
+                : '<strong>P2:</strong> [◄ / ►] Gerak • [▲] Lompat • [▼] Jongkok • [M] Tangkis • [N/.] Dash • [K] Kombo Pukul • [J] Kombo Tendang • [L] Jurus';
+if (onlineRole === 'host' && conn && conn.open) {
+    conn.send({ type: 'start', p1Char: selectedP1, p2Char: selectedP2 });
+}
+
+            startGame();
+        });
+
+        function backToMenu() {
+            gameRunning = false;
+            if (animId) cancelAnimationFrame(animId);
+            document.getElementById('winner-overlay').style.display = 'none';
+            document.getElementById('game-container').style.display = 'none';
+            document.getElementById('select-screen').style.display = 'block';
+            animateCharacterPreview();
+        }
+
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const GROUND_Y = 430;
+        const GRAVITY = 0.75;
+        let gameRunning = false;
+        let p1Wins = 0;
+        let p2Wins = 0;
+        let currentRound = 1;
+        let animId = null;
+        let p1, p2;
+        let particles = [];
+        let projectiles = [];
+        let afterimages = [];
+                   let shockwaves = [];
+        let screenShake = 0;
+        let hitStop = 0;
+let introTimer = 0;
+let countdownText = '';
+                const keys = {}; // 
+const punchSfx = new Audio('punch_3.mp3');
+        // --- TAMBAHAN SISTEM AUDIO (WEB AUDIO API) ---
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        function playSound(type) {
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const now = audioCtx.currentTime;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+
+            if (type === 'swing') {
+                // Suara angin pukulan/tendangan meleset
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(280, now);
+                osc.frequency.exponentialRampToValueAtTime(70, now + 0.12);
+                gain.gain.setValueAtTime(0.15, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.12);
+                osc.start(now);
+                osc.stop(now + 0.12);
+            } else if (type === 'hit') {
+                // Suara pukulan masuk (impact)
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(160, now);
+                osc.frequency.exponentialRampToValueAtTime(35, now + 0.15);
+                gain.gain.setValueAtTime(0.35, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.15);
+                osc.start(now);
+                osc.stop(now + 0.15);
+            } else if (type === 'heavyHit') {
+                // Suara pukulan/tendangan ke-3 (finisher)
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(130, now);
+                osc.frequency.exponentialRampToValueAtTime(25, now + 0.25);
+                gain.gain.setValueAtTime(0.45, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.25);
+                osc.start(now);
+                osc.stop(now + 0.25);
+            } else if (type === 'block') {
+                // Suara tangkisan (dentingan pelindung)
+                osc.type = 'square';
+                osc.frequency.setValueAtTime(600, now);
+                osc.frequency.exponentialRampToValueAtTime(900, now + 0.08);
+                gain.gain.setValueAtTime(0.15, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.08);
+                osc.start(now);
+                osc.stop(now + 0.08);
+            } else if (type === 'skill') {
+                // Suara jurus spesial
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(220, now);
+                osc.frequency.exponentialRampToValueAtTime(650, now + 0.35);
+                gain.gain.setValueAtTime(0.25, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.35);
+                osc.start(now);
+                osc.stop(now + 0.35);
+            }
+        }
+        // --- AKHIR TAMBAHAN AUDIO ---
+
+
+        window.addEventListener('keydown', e => keys[e.code] = true);
+        window.addEventListener('keyup', e => keys[e.code] = false);
+document.querySelectorAll('.t-btn[data-key]').forEach(btn => {
+    const code = btn.getAttribute('data-key');
+    btn.addEventListener('touchstart', e => { e.preventDefault(); keys[code] = true; }, { passive: false });
+    btn.addEventListener('touchend', e => { e.preventDefault(); keys[code] = false; });
+    btn.addEventListener('mousedown', () => keys[code] = true);
+    btn.addEventListener('mouseup', () => keys[code] = false);
+    btn.addEventListener('mouseleave', () => keys[code] = false);
+});
+
+
+        class Particle {
+            constructor(x, y, vx, vy, color, size, life) {
+                this.x = x; this.y = y;
+                this.vx = vx; this.vy = vy;
+                this.color = color;
+                this.size = size;
+                this.life = life;
+                this.maxLife = life;
+            }
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+                this.vx *= 0.94;
+                this.vy *= 0.94;
+                this.life--;
+            }
+            draw() {
+              ctx.save();
+              ctx.globalAlpha = Math.max(0, this.life / this.maxLife);
+              ctx.fillStyle = this.color;
+              ctx.beginPath();
+              ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.restore();
+            }
+        }
+
+        class Projectile {
+            constructor(x, y, vx, owner, type) {
+                this.x = x; this.y = y;
+                this.vx = vx;
+                this.vy = 0;
+                this.owner = owner;
+                this.type = type;
+                this.life = 80;
+            }
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+                this.life--;
+                for(let i=0; i<2; i++) {
+                    particles.push(new Particle(
+                        this.x, this.y + (Math.random()-0.5)*25,
+                        -this.vx * 0.2, (Math.random()-0.5)*3,
+                        this.type === 'fire' ? '#f97316' : '#38bdf8',
+                        Math.random()*6 + 2, 15
+                    ));
+                }
+            }
+            draw() {
+              ctx.save();
+                if (this.type === 'fire') {
+                  ctx.fillStyle = '#ef4444';
+                  ctx.shadowColor = '#f97316';
+                  ctx.shadowBlur = 20;
+                  ctx.beginPath();
+                  ctx.arc(this.x, this.y, 24, 0, Math.PI * 2);
+                  ctx.fill();
+                }
+              ctx.restore();
+            }
+        }
+
+        function drawLimb(ctx, x1, y1, x2, y2, bendDir, bendAmount) {
+            const midX = (x1 + x2) * 0.5;
+            const midY = (y1 + y2) * 0.5;
+            const dx = x2 - x1;
+            const dy = y2 - y1;
+            const len = Math.hypot(dx, dy) || 1;
+            const nx = -dy / len;
+            const ny = dx / len;
+            const jointX = midX + nx * bendAmount * bendDir;
+            const jointY = midY + ny * bendAmount * bendDir;
+
+          ctx.beginPath();
+          ctx.moveTo(x1, y1);
+          ctx.lineTo(jointX, jointY);
+          ctx.lineTo(x2, y2);
+          ctx.stroke();
+        }
+
+        class Stickman {
+            constructor(x, charData, facing, isPlayer1) {
+                this.x = x;
+                this.y = GROUND_Y;
+                this.vx = 0;
+                this.vy = 0;
+                this.char = charData;
+                this.facing = facing;
+                this.isPlayer1 = isPlayer1;
+                this.maxHp = charData.maxHp || 250;
+                this.hp = this.maxHp;
+                this.energy = 0;
+                this.mode = 'NormalMode';
+                this.isGrounded = true;
+                this.walkCycle = 0;
+                this.idleTime = 0;
+                this.attackTimer = 0;
+                this.attackDuration = 14;
+                this.skillTimer = 0;
+                this.hitStun = 0;
+                this.timeStopTimer = 0;
+                this.leanAngle = 0;
+                this.isCrouching = false;
+                this.isBlocking = false;
+                this.dashCooldown = 0;
+                this.attackType = 'normal';
+                this.punchComboStep = 0;
+                this.punchComboTimer = 0;
+                this.kickComboStep = 0;
+                this.kickComboTimer = 0;
+                this.isUltimate = false;
+            }
+
+            update(opponent) {
+                this.idleTime += 0.12;
+if (this.timeStopTimer > 0) {
+    this.timeStopTimer--;
+    return; // Karakter membeku total selama kena Time Stop!
+}
+                if (this.dashCooldown > 0) this.dashCooldown--;
+
+                if (this.punchComboTimer > 0) this.punchComboTimer--;
+                else this.punchComboStep = 0;
+
+                if (this.kickComboTimer > 0) this.kickComboTimer--;
+                else this.kickComboStep = 0;
+
+                if (this.y >= GROUND_Y && this.isPlayer1 && !isP1AI && !keys['KeyS']) this.isCrouching = false;
+
+                if (this.mode === 'UltimateMode') {
+    this.energy -= this.char.ultiDrainRate;
+    if (this.energy <= 0) {
+        this.energy = 0;
+        this.mode = 'NormalMode'; // Otomatis kembali normal saat bar habis
+        spawnParticles(this.x, this.y - 45, '#ffffff', 15);
+    }
+}
+                if (this.hitStun > 0) {
+                    this.hitStun--;
+                } else {
+                    if (this.attackTimer === 0 && this.skillTimer === 0) {
+                        this.facing = opponent.x > this.x ? 1 : -1;
+                    }
+                }
+
+                this.x += this.vx;
+                this.vx *= 0.80;
+                if (this.x < 40) { this.x = 40; this.vx = 0; }
+                if (this.x > canvas.width - 40) { this.x = canvas.width - 40; this.vx = 0; }
+const minBodyDist = 36; // Jarak minimal antar tubuh karakter
+const dx = this.x - opponent.x;
+const dy = Math.abs(this.y - opponent.y);
+const isDashingOrSkill = this.dashCooldown > 10 || opponent.dashCooldown > 10 || this.skillTimer > 0 || opponent.skillTimer > 0;
+
+// Hanya dorong jika TIDAK sedang Dash, TIDAK sedang Jurus, dan TIDAK sedang melompat
+if (Math.abs(dx) < minBodyDist && dy < 65 && !isDashingOrSkill) {
+    const push = (minBodyDist - Math.abs(dx)) * 0.5;
+    const dir = dx >= 0 ? 1 : -1;
+    this.x += dir * push;
+    opponent.x -= dir * push;
+
+    // Pastikan tetap di dalam batas arena setelah terdorong
+    this.x = Math.max(40, Math.min(canvas.width - 40, this.x));
+    opponent.x = Math.max(40, Math.min(canvas.width - 40, opponent.x));
+}
+                this.y += this.vy;
+                if (this.isUltimate && this.char.flyOnUlti && this.skillTimer > 0) {
+    this.vy = 0; // Melayang diam di udara tanpa jatuh
+    this.isGrounded = false;
+} else {
+    // Gravitasi normal saat bertarung biasa
+    if (this.y < GROUND_Y) {
+        this.vy += GRAVITY;
+        this.isGrounded = false;
+    } else {
+        this.y = GROUND_Y;
+        this.vy = 0;
+        this.isGrounded = true;
+        this.isUltimate = false;
+}
+}
+
+                let targetLean = this.vx * 0.04;
+                if (this.hitStun > 0) {
+                    targetLean = -this.facing * 0.35;
+                } else if (this.attackTimer > 0) {
+                    const progress = 1 - (this.attackTimer / this.attackDuration);
+                    const snapCurve = Math.sin(progress * Math.PI);
+                    if (this.attackType === 'kick') {
+                        targetLean = -this.facing * (this.kickComboStep === 2 ? 0.38 : 0.25) * snapCurve;
+                    } else if (this.attackType === 'low') {
+                        targetLean = this.facing * 0.45 * snapCurve;
+                    } else {
+                        targetLean = this.facing * (this.punchComboStep === 2 ? 0.32 : 0.22) * snapCurve;
+                    }
+                }
+                this.leanAngle += (targetLean - this.leanAngle) * 0.35;
+
+                if (Math.abs(this.vx) > 0.5 && this.isGrounded) {
+                    this.walkCycle += Math.abs(this.vx) * 0.05;
+                } else {
+                    this.walkCycle = 0;
+                }
+
+                if (Math.abs(this.vx) > 10 || (this.attackTimer > 4 && (this.punchComboStep === 2 || this.kickComboStep === 2))) {
+                    afterimages.push({
+                        x: this.x,
+                        y: this.y,
+                        color: this.char.color,
+                        alpha: 0.45,
+                        lean: this.leanAngle
+                    });
+                }
+
+                                if (this.attackTimer > 0) {
+                    this.attackTimer--;
+                    const hitFrame = Math.floor(this.attackDuration * 0.5);
+
+                    // Gerakan menerjang khusus tiap karakter saat kombo ke-3
+                    if (this.attackTimer === hitFrame + 2 && this.attackType === 'normal' && this.punchComboStep === 2) {
+                        if (this.char.id === 'minato') {
+                            // Minato teleport ke belakang lawan saat kombo ke-3!
+                            spawnParticles(this.x, this.y - 45, '#facc15', 14);
+                            this.x = opponent.x + (opponent.facing * 48);
+                            this.x = Math.max(45, Math.min(canvas.width - 45, this.x));
+                            this.facing = opponent.x > this.x ? 1 : -1;
+                            spawnParticles(this.x, this.y - 45, '#38bdf8', 16);
+                        } else if (this.char.id === 'baki') {
+                            // Baki melesat maju seperti Cockroach Dash
+                            this.vx = this.facing * 22;
+                        } else if (this.char.id === 'sasuke') {
+                            // Sasuke tebasan kilat maju
+                            this.vx = this.facing * 16;
+                        }
+                    }
+
+                    if (this.attackTimer === hitFrame) {
+                        let range = 68;
+                        let dmg = this.char.attackDamage;
+                        let kbX = 7, kbY = -3;
+
+                        // Karakteristik serangan unik tiap karakter
+                        if (this.char.id === 'baki') {
+                            range = 66;
+                            if (this.punchComboStep === 2) { dmg += 5; kbX = 12; kbY = -15; } // Uppercut pelontar
+                        } else if (this.char.id === 'minato') {
+                            range = 76;
+                            if (this.punchComboStep === 2) { dmg += 4.5; kbX = 16; kbY = -6; }
+                        } else if (this.char.id === 'sasuke') {
+                            range = 92; // Jangkauan pedang Kusanagi panjang
+                            if (this.punchComboStep === 2) { dmg += 5.5; range = 105; kbX = 18; kbY = -9; }
+                        } else if (this.char.id === 'madara') {
+                            range = 98; // Jangkauan kipas Gunbai raksasa
+                            if (this.punchComboStep === 2) { dmg += 7; range = 115; kbX = 28; kbY = -10; }
+                        } else if (this.char.id === 'dio') {
+                                                                  range = 78;
+                                                                  if (this.punchComboStep === 2) { dmg += 6; kbX = 22; kbY = -12; } // Pukulan Stand The World
+                                                           }
+
+
+                        if (this.attackType === 'high') {
+                            dmg += 2; kbX = 6; kbY = -14;
+                        } else if (this.attackType === 'low') {
+                            dmg -= 0.5; range += 14; kbX = 10; kbY = -8;
+                        } else if (this.attackType === 'kick') {
+                            if (this.kickComboStep === 0) { dmg += 1.5; range += 16; kbX = 10; }
+                            else if (this.kickComboStep === 1) { dmg += 2.5; range += 18; kbX = 8; kbY = -14; }
+                            else { dmg += 5.5; range += 26; kbX = 25; kbY = -9; }
+                        } else if (this.punchComboStep === 1) {
+                            dmg += 1.5; range += 8; kbX = 9;
+                        }
+
+                        const isFinisher = (this.attackType === 'normal' && this.punchComboStep === 2) ||
+                                           (this.attackType === 'kick' && this.kickComboStep === 2);
+                        if (isFinisher) screenShake = Math.max(screenShake, 10);
+
+                        this.checkMeleeHit(opponent, range, dmg, kbX, kbY, this.attackType, isFinisher);
+                    }
+                }
+
+                if (this.skillTimer > 0) {
+                    this.skillTimer--;
+                    this.handleSkillActive(opponent);
+                }
+            }
+
+            move(dir) {
+                if (this.hitStun > 0 || this.skillTimer > 0) return;
+    const speedMult = this.mode === 'UltimateMode' ? this.char.ultiSpeedBonus : 1;
+    this.vx = dir * (this.char.speed * speedMult);
+            }
+
+            dash(dir) {
+                if (this.dashCooldown > 0 || this.hitStun > 0 || this.skillTimer > 0) return;
+                this.vx = dir * (this.char.speed * 2.9);
+                this.dashCooldown = 22;
+                spawnParticles(this.x, this.y - 35, this.char.id === 'minato' ? '#facc15' : '#94a3b8', 10);
+            }
+
+            attack(type = 'normal') {
+                if (this.attackTimer > 0 || this.skillTimer > 0 || this.hitStun > 0 || this.isBlocking) return;
+                const sfx = punchSfx.cloneNode();
+                sfx.volume = 0.8;
+                sfx.playbackRate = this.char.id === 'baki' ? 1.25 : this.char.id === 'madara' ? 0.85 : 1.05;
+                sfx.play().catch(() => {});
+                this.attackType = type;
+
+                if (type === 'kick') {
+                    this.kickComboStep = this.kickComboTimer > 0 ? (this.kickComboStep + 1) % 3 : 0;
+                    this.kickComboTimer = 42;
+                    this.attackDuration = this.kickComboStep === 2 ? 16 : 12;
+                    this.attackTimer = this.attackDuration;
+                    this.vx += this.facing * (this.kickComboStep === 2 ? 12 : 6);
+                } else {
+                    if (type === 'normal') {
+                        this.punchComboStep = this.punchComboTimer > 0 ? (this.punchComboStep + 1) % 3 : 0;
+                        this.punchComboTimer = 42;
+                    } else {
+                        this.punchComboStep = 0;
+                    }
+
+                    // Kecepatan animasi serangan realistis per karakter (Baki & Minato super cepat, Madara berat)
+                    const baseSpeed = (this.char.id === 'baki' || this.char.id === 'dio') ? 9 :
+                                      this.char.id === 'minato' ? 10 :
+                                      this.char.id === 'sasuke' ? 11 : 14;
+                    this.attackDuration = this.punchComboStep === 2 ? baseSpeed + 4 : baseSpeed;
+                    this.attackTimer = this.attackDuration;
+                    this.vx += this.facing * (this.punchComboStep === 2 ? 11 : 5);
+                }
+            }
+
+            jump() {
+                if (this.isGrounded && this.hitStun === 0) {
+                    this.vy = this.char.jumpPower;
+                    this.isGrounded = false;
+                    spawnDust(this.x, this.y, 6);
+                }
+            }
+activateUltimateMode() {
+    if (this.mode === 'NormalMode' && this.energy >= 100 && this.hitStun === 0) {
+        this.mode = 'UltimateMode';
+        playSound('skill');
+        screenShake = 14;
+        hitStop = 5;
+        spawnParticles(this.x, this.y - 45, this.char.ultiColor, 35);
+        shockwaves.push({ x: this.x, y: this.y - 45, radius: 10, maxRadius: 140, color: this.char.ultiColor, alpha: 1, lineWidth: 6, isFlash: true });
+    }
+}
+            useSkill(opponent) {
+                if (this.skillTimer > 0 || this.hitStun > 0 || this.energy < this.char.skillCost) return;
+    if (this.energy >= 100) {
+        playSound('skill');
+        this.energy = 0;
+        this.isUltimate = true;
+        this.skillTimer = 40;
+        screenShake = 15;
+        hitStop = 6;
+
+        // 1. Jika karakter punya flyOnUlti: true, angkat ke udara!
+        if (this.char.flyOnUlti) {
+            this.y = GROUND_Y - 140; // Melayang setinggi 140px di atas tanah
+            this.vy = 0;
+            this.isGrounded = false;
+            spawnParticles(this.x, this.y, this.char.color, 30);
+        }
+
+        // 2. Efek Jurus Ultimate tiap karakter
+        if (this.char.id === 'madara' || this.char.id === 'sasuke') {
+            // Tembakkan bola energi dari udara menukik ke posisi musuh
+            const angle = Math.atan2(opponent.y - this.y, opponent.x - this.x);
+            const speed = 13;
+            const proj = new Projectile(this.x + this.facing * 35, this.y - 40, Math.cos(angle) * speed, this, 'fire');
+            proj.vy = Math.sin(angle) * speed;
+            projectiles.push(proj);
+        } else if (this.char.id === 'dio') {
+            // DIO melayang di udara & menghentikan waktu musuh lebih lama
+            opponent.timeStopTimer = 150;
+            shockwaves.push({ x: this.x, y: this.y - 45, radius: 10, maxRadius: 220, color: '#eab308', alpha: 1, lineWidth: 8, isFlash: true });
+        } else {
+            // Baki & Minato: Melesat cepat di darat dengan serangan besar
+            this.vx = this.facing * 28;
+            this.checkMeleeHit(opponent, 110, 35, 25, -12, 'skill', true);
+        }
+        return; // Berhenti di sini agar tidak menjalankan jurus biasa
+    }
+                playSound('skill');
+                this.energy -= this.char.skillCost;
+                this.skillTimer = 25;
+                screenShake = 8;
+                if (this.char.id === 'minato') {
+                    spawnParticles(this.x, this.y - 40, '#facc15', 15);
+                    this.x = opponent.x - (opponent.facing * 55);
+                    this.x = Math.max(50, Math.min(canvas.width - 50, this.x));
+                    this.facing = opponent.x > this.x ? 1 : -1;
+                    spawnParticles(this.x, this.y - 40, '#38bdf8', 20);
+                } else if (this.char.id === 'sasuke') {
+                    this.vx = this.facing * 24;
+                } else if (this.char.id === 'baki') {
+                    this.vx = this.facing * 18;
+                } else if (this.char.id === 'madara') {
+                    projectiles.push(new Projectile(this.x + this.facing * 40, this.y - 45, this.facing * 11, this, 'fire'));
+                } else if (this.char.id === 'dio') {
+    // DIO membekukan lawan selama 90 frame (~1.5 detik) & teleport ke dekat lawan!
+    opponent.timeStopTimer = 90;
+    spawnParticles(this.x, this.y - 45, '#eab308', 25);
+    this.x = opponent.x - (opponent.facing * 52);
+    this.x = Math.max(50, Math.min(canvas.width - 50, this.x));
+    this.facing = opponent.x > this.x ? 1 : -1;
+    shockwaves.push({ x: this.x, y: this.y - 50, radius: 10, maxRadius: 160, color: '#eab308', alpha: 1, lineWidth: 6, isFlash: true });
+}
+            }
+
+                        handleSkillActive(opponent) {
+                if (this.char.id === 'sasuke') {
+                    spawnParticles(this.x + this.facing * 25, this.y - 40, '#38bdf8', 3);
+                    if (this.skillTimer === 15) this.checkMeleeHit(opponent, 85, 15, 16, -6, 'skill', true);
+                } else if (this.char.id === 'minato') {
+                    spawnParticles(this.x + this.facing * 25, this.y - 40, '#38bdf8', 4);
+                    if (this.skillTimer === 18) this.checkMeleeHit(opponent, 80, 14, 16, -6, 'skill', true);
+                } else if (this.char.id === 'baki') {
+                    spawnParticles(this.x, this.y - 45, '#ef4444', 4);
+                    if (this.skillTimer === 16 || this.skillTimer === 10) {
+                        this.checkMeleeHit(opponent, 75, 8.5, 10, -5, 'skill', this.skillTimer === 10);
+                    }
+                } else if (this.char.id === 'dio') {
+                    spawnParticles(this.x + this.facing * 25, this.y - 42, '#eab308', 4);
+                    if (this.skillTimer === 20 || this.skillTimer === 14 || this.skillTimer === 8) {
+                        this.checkMeleeHit(opponent, 85, 5.5, 4, -2, 'skill', this.skillTimer === 8);
+                    }
+                }
+            }
+
+
+            checkMeleeHit(opponent, range, damage, knockbackX, knockbackY = -4, type = 'normal', isFinisher = false) {
+                if (type === 'high' && opponent.isCrouching) return;
+                const dist = Math.abs(this.x - opponent.x);
+                const yDist = Math.abs(this.y - opponent.y);
+                const correctDir = (opponent.x - this.x) * this.facing >= -20;
+                if (dist <= range && yDist < 68 && correctDir) {
+                    const finalDamage = this.mode === 'UltimateMode' ? damage * this.char.ultiDamageBonus : damage;
+        opponent.takeDamage(finalDamage, this.facing * knockbackX, knockbackY, this.char.color, isFinisher);
+ if (this.mode === 'NormalMode') {
+            this.energy = Math.min(100, this.energy + 12);
+                }
+            }
+}
+
+            takeDamage(amount, knockbackX, knockbackY = -4, hitColor = '#ffffff', isFinisher = false) {
+                const hitY = this.y - 52;
+                if (this.isBlocking && this.hitStun === 0) {
+                    playSound('block');
+                    amount *= 0.2;
+                    knockbackX *= 0.3;
+                    spawnParticles(this.x + this.facing * 15, hitY, '#38bdf8', 10);
+                    shockwaves.push({ x: this.x + this.facing * 15, y: hitY, radius: 8, maxRadius: 42, color: '#38bdf8', alpha: 0.9, lineWidth: 3 });
+                } else {
+                    playSound(isFinisher || amount >= 10 ? 'heavyHit' : 'hit');
+                    this.hitStun = isFinisher ? 15 : 10;
+                    this.vy = knockbackY;
+                    // Hit-stop realistis: membekukan frame sejenak saat benturan keras!
+                    hitStop = isFinisher ? 5 : 2;
+spawnParticles(this.x, hitY, hitColor, isFinisher ? 22 : 12);
+spawnParticles(this.x, hitY, '#ffffff', isFinisher ? 14 : 7);
+// Gelombang kejut (Shockwave) + kilatan impact realistis
+shockwaves.push({
+x: this.x,
+y: hitY,
+radius: 6,
+maxRadius: isFinisher ? 78 : 44,
+color: hitColor,
+alpha: 1,
+lineWidth: isFinisher ? 5 : 3,
+isFlash: true
+});
+}
+this.hp = Math.max(0, this.hp - amount);
+this.vx = knockbackX;
+screenShake = Math.max(screenShake, isFinisher ? 12 : 5);
+}
+
+draw(targetctx = ctx, scale = 1) {
+                const idleBounce = (this.isGrounded && Math.abs(this.vx) < 0.5 && this.attackTimer === 0)
+                    ? Math.sin(this.idleTime) * 2.5 : 0;
+
+                const crouchOffset = this.isCrouching ? 24 : (this.attackType === 'low' && this.attackTimer > 0 ? 16 : 0);
+                const hipY = -38 + crouchOffset * 0.6 + idleBounce;
+                const shoulderY = -72 + crouchOffset + idleBounce;
+                const headY = -88 + crouchOffset + idleBounce;
+
+                let atkProgress = 0;
+                let atkCurve = 0;
+                if (this.attackTimer > 0) {
+                    atkProgress = 1 - (this.attackTimer / this.attackDuration);
+                    atkCurve = Math.pow(Math.sin(atkProgress * Math.PI), 0.7);
+                }
+
+              targetctx.save();
+              targetctx.translate(this.x, this.y);
+                targetctx.scale(scale, scale);
+              targetctx.rotate(this.leanAngle);
+if (this.mode === 'UltimateMode') {
+    targetctx.shadowColor = this.char.ultiColor;
+    targetctx.shadowBlur = 32;
+
+    // Aura api/chakra berdenyut di sekitar tubuh
+    const auraRad = 48 + Math.sin(this.idleTime * 3) * 8;
+    const grad = targetctx.createRadialGradient(0, -45, 5, 0, -45, auraRad);
+    grad.addColorStop(0, this.char.ultiColor);
+    grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    targetctx.fillStyle = grad;
+    targetctx.beginPath();
+    targetctx.arc(0, -45, auraRad, 0, Math.PI * 2);
+    targetctx.fill();
+}
+
+                if (this.skillTimer > 0) {
+                  targetctx.shadowColor = this.char.color;
+                  targetctx.shadowBlur = 28;
+                }
+
+                const isHit = this.hitStun > 0;
+                const skinColor = isHit ? '#ffffff' : '#f3c6a5';
+                const id = this.char.id;
+                const f = this.facing;
+
+              targetctx.lineCap = 'round';
+              targetctx.lineJoin = 'round';
+
+                // Fungsi pembantu untuk menggambar segmen anatomi (paha/betis/lengan) dengan ketebalan & bayangan
+                const drawSegment = (x1, y1, x2, y2, thickness, color, outline = null) => {
+                    if (outline && !isHit) {
+                      targetctx.strokeStyle = outline;
+                      targetctx.lineWidth = thickness + 2.5;
+                      targetctx.beginPath();
+                      targetctx.moveTo(x1, y1);
+                      targetctx.lineTo(x2, y2);
+                      targetctx.stroke();
+                    }
+                  targetctx.strokeStyle = isHit ? '#ffffff' : color;
+                  targetctx.lineWidth = thickness;
+                  targetctx.beginPath();
+                  targetctx.moveTo(x1, y1);
+                  targetctx.lineTo(x2, y2);
+                  targetctx.stroke();
+                };
+
+                // Fungsi menghitung posisi sendi lutut / siku
+                const getJoint = (x1, y1, x2, y2, bendDir, bendAmount) => {
+                    const midX = (x1 + x2) * 0.5;
+                    const midY = (y1 + y2) * 0.5;
+                    const dx = x2 - x1;
+                    const dy = y2 - y1;
+                    const len = Math.hypot(dx, dy) || 1;
+                    return {
+                        x: midX + (-dy / len) * bendAmount * bendDir,
+                        y: midY + (dx / len) * bendAmount * bendDir
+                    };
+                };
+
+                const legSwing = Math.sin(this.walkCycle) * 18;
+                const jumpSpread = this.isGrounded ? 0 : 12;
+                const isKicking = this.attackTimer > 0 && this.attackType === 'kick';
+                const isPunching = this.attackTimer > 0 && this.attackType !== 'kick';
+
+                const stanceSpread = this.isGrounded ? 13 : jumpSpread;
+                const backFootX = -f * stanceSpread - legSwing;
+                const backFootY = 0;
+
+                let frontFootX = f * (stanceSpread + (isPunching ? 10 * atkCurve : 0)) + legSwing;
+                let frontFootY = 0;
+
+                if (isKicking) {
+                    let targetFootX = f * 56;
+                    let targetFootY = hipY - 14;
+                    if (this.kickComboStep === 1) { targetFootX = f * 45; targetFootY = hipY - 50; }
+                    else if (this.kickComboStep === 2) { targetFootX = f * 64; targetFootY = hipY - 22; }
+                    frontFootX = frontFootX + (targetFootX - frontFootX) * atkCurve;
+                    frontFootY = frontFootY + (targetFootY - frontFootY) * atkCurve;
+                }
+
+                // ==========================================================
+                // 1. KAKI (PAHA, BETIS, PERBAN/PELINDUNG, & SANDAL NINJA)
+                // ==========================================================
+                const drawDetailedLeg = (fx, fy, bend, isBack) => {
+                    const knee = getJoint(0, hipY, fx, fy, f, bend);
+                    const shade = isBack ? 0.85 : 1;
+
+                    if (id === 'baki') {
+                        // Paha & Betis berotot Baki + garis otot lutut
+                        drawSegment(0, hipY, knee.x, knee.y, 11, isBack ? '#dfa983' : skinColor, '#9a6b4c');
+                        drawSegment(knee.x, knee.y, fx, fy - 4, 9.5, isBack ? '#dfa983' : skinColor, '#9a6b4c');
+                        if (!isHit) {
+                            // Garis otot paha/lutut ala Baki (gambar 3)
+                          targetctx.strokeStyle = '#8c5a3c';
+                          targetctx.lineWidth = 1.3;
+                          targetctx.beginPath();
+                          targetctx.arc(knee.x + f * 1, knee.y, 4, -0.8, 0.8);
+                          targetctx.stroke();
+
+                            // Perban pergelangan kaki putih tebal
+                            drawSegment(knee.x + (fx - knee.x) * 0.55, knee.y + (fy - knee.y) * 0.55, fx, fy - 4, 10.5, '#f8fafc');
+                            // Telapak kaki
+                          targetctx.fillStyle = isBack ? '#dfa983' : skinColor;
+                          targetctx.beginPath();
+                          targetctx.ellipse(fx + f * 3, fy - 3, 7, 4.5, 0, 0, Math.PI * 2);
+                          targetctx.fill();
+                        }
+                    } else if (id === 'madara') {
+                        // Celana hitam atas + Perban betis putih tebal + Sandal hitam besar (gambar 1)
+                        drawSegment(0, hipY, knee.x, knee.y, 11, '#090d16');
+                        drawSegment(knee.x, knee.y, fx, fy - 6, 10, isBack ? '#cbd5e1' : '#f1f5f9');
+                        if (!isHit) {
+                          targetctx.fillStyle = '#1e293b';
+                          targetctx.fillRect(fx - 7, fy - 11, 14, 11);
+                          targetctx.fillStyle = skinColor;
+                          targetctx.beginPath();
+                          targetctx.arc(fx + f * 6, fy - 4, 4.5, 0, Math.PI * 2);
+                          targetctx.fill();
+                        }
+                    } else if (id === 'minato') {
+                        // Celana biru tua + lipatan putih di betis + sandal ninja hitam (gambar 2)
+                        const pantsCol = isBack ? '#172554' : '#1e3a8a';
+                        drawSegment(0, hipY, knee.x, knee.y, 10.5, pantsCol);
+                        drawSegment(knee.x, knee.y, fx, fy - 8, 9.5, pantsCol);
+                        if (!isHit) {
+                            // Perban putih di paha/lutut
+                          targetctx.strokeStyle = '#f8fafc';
+                          targetctx.lineWidth = 2.5;
+                          targetctx.beginPath();
+                          targetctx.moveTo(knee.x - 4, knee.y - 4);
+                          targetctx.lineTo(knee.x + 4, knee.y - 4);
+                          targetctx.stroke();
+                            // Sepatu sandal ninja
+                          targetctx.fillStyle = '#0f172a';
+                          targetctx.fillRect(fx - 6, fy - 10, 12, 10);
+                          targetctx.fillStyle = skinColor;
+                          targetctx.fillRect(fx + (f === 1 ? 3 : -7), fy - 4, 5, 4);
+                        }
+                    } else if (id === 'sasuke') {
+                        // Celana hitam + pelindung betis tinggi abu-abu kecokelatan (gambar 4)
+                        drawSegment(0, hipY, knee.x, knee.y, 10.5, '#0f172a');
+                        drawSegment(knee.x, knee.y, fx, fy - 6, 10, isBack ? '#3f3f46' : '#57534e');
+                        if (!isHit) {
+                          targetctx.fillStyle = '#3f3f46';
+                          targetctx.fillRect(fx - 6, fy - 10, 12, 10);
+                          targetctx.fillStyle = skinColor;
+                          targetctx.beginPath();
+                          targetctx.arc(fx + f * 5, fy - 4, 4, 0, Math.PI * 2);
+                          targetctx.fill();
+                        } 
+                    } else if (id === 'dio') {
+    drawSegment(0, hipY, knee.x, knee.y, 11, isBack ? '#ca8a04' : '#eab308');
+    drawSegment(knee.x, knee.y, fx, fy - 6, 10, isBack ? '#ca8a04' : '#eab308');
+    if (!isHit) {
+        targetctx.fillStyle = '#ca8a04';
+        targetctx.beginPath();
+        targetctx.moveTo(fx - 5, fy - 8);
+        targetctx.lineTo(fx + f * 11, fy - 4);
+        targetctx.lineTo(fx + f * 11, fy);
+        targetctx.lineTo(fx - 5, fy);
+        targetctx.closePath();
+        targetctx.fill();
+    }
+}
+                };
+
+                drawDetailedLeg(backFootX, backFootY, 6, true);
+                drawDetailedLeg(frontFootX, frontFootY, isKicking ? (1 - atkCurve) * 14 : 6, false);
+
+                // ==========================================================
+                // 2. KIPAS GUNBAI BESAR DI PUNGGUNG MADARA (SAAT TIDAK DIPUKUL)
+                // ==========================================================
+                if (!isHit && id === 'madara' && !isPunching) {
+                  targetctx.save();
+                  targetctx.translate(-f * 8, shoulderY + 12);
+                  targetctx.rotate(-0.45 * f);
+                    // Tangkai panjang
+                  targetctx.fillStyle = '#291509';
+                  targetctx.fillRect(-3, -25, 6, 65);
+                    // Badan kipas Gunbai krem/cokelat muda khas Madara
+                  targetctx.fillStyle = '#d6c7b2';
+                  targetctx.strokeStyle = '#78350f';
+                  targetctx.lineWidth = 2.5;
+                  targetctx.beginPath();
+                  targetctx.arc(0, -18, 16, 0, Math.PI * 2);
+                  targetctx.arc(0, -34, 13, 0, Math.PI * 2);
+                  targetctx.fill();
+                  targetctx.stroke();
+                    // Simbol Tomoe merah di tengah Gunbai
+                  targetctx.fillStyle = '#b91c1c';
+                  targetctx.beginPath();
+                  targetctx.arc(-5, -18, 3, 0, Math.PI * 2);
+                  targetctx.arc(5, -18, 3, 0, Math.PI * 2);
+                  targetctx.arc(0, -25, 3, 0, Math.PI * 2);
+                  targetctx.fill();
+                  targetctx.restore();
+                }
+
+                // ==========================================================
+                // 3. BADAN & KOSTUM BERLAPIS
+                // ==========================================================
+
+                   if (id === 'baki') {
+// Torso berotot V-shape Baki (gambar 3)
+targetctx.fillStyle = isHit ? '#ffffff' : skinColor;
+targetctx.strokeStyle = isHit ? '#ffffff' : '#9a6b4c';
+targetctx.lineWidth = 1.5;
+targetctx.beginPath();
+targetctx.moveTo(-10, shoulderY);
+targetctx.lineTo(10, shoulderY);
+targetctx.lineTo(7, hipY);
+targetctx.lineTo(-7, hipY);
+targetctx.closePath();
+targetctx.fill();
+if (!isHit) {
+targetctx.stroke();
+// Detail otot dada & perut sixpack
+targetctx.beginPath();
+targetctx.moveTo(0, shoulderY + 6); targetctx.lineTo(0, hipY - 4);
+targetctx.moveTo(-6, shoulderY + 11); targetctx.lineTo(6, shoulderY + 11);
+targetctx.moveTo(-4, shoulderY + 18); targetctx.lineTo(4, shoulderY + 18);
+targetctx.moveTo(-4, shoulderY + 24); targetctx.lineTo(4, shoulderY + 24);
+targetctx.stroke();
+// Celana boxer merah + pinggang putih tebal
+targetctx.fillStyle = '#dc2626';
+targetctx.beginPath();
+targetctx.moveTo(-9, hipY - 2); targetctx.lineTo(9, hipY - 2);
+targetctx.lineTo(14, hipY + 17); targetctx.lineTo(-14, hipY + 17);
+targetctx.closePath();
+targetctx.fill();
+targetctx.fillStyle = '#f8fafc';
+targetctx.fillRect(-9, hipY - 5, 18, 6);
+}
+} else if (id === 'madara') {
+// Jubah dalam hitam + Armor pelat merah bertingkat Madara (gambar 1)
+targetctx.fillStyle = isHit ? '#ffffff' : '#090d16';
+targetctx.beginPath();
+targetctx.moveTo(-9, hipY); targetctx.lineTo(9, hipY);
+targetctx.lineTo(14, hipY + 22); targetctx.lineTo(-14, hipY + 22);
+targetctx.closePath();
+targetctx.fill();
+targetctx.fillStyle = isHit ? '#ffffff' : '#991b1b';
+targetctx.beginPath();
+targetctx.moveTo(-11, shoulderY - 2);
+targetctx.lineTo(11, shoulderY - 2);
+targetctx.lineTo(16, hipY + 18);
+targetctx.lineTo(-16, hipY + 18);
+targetctx.closePath();
+targetctx.fill();
+if (!isHit) {
+// Garis ruas armor pelat merah & tali selempang hitam
+targetctx.strokeStyle = '#450a0a';
+targetctx.lineWidth = 1.8;
+for (let y = shoulderY + 8; y < hipY + 16; y += 8) {
+targetctx.beginPath(); targetctx.moveTo(-13, y); targetctx.lineTo(13, y); targetctx.stroke();
+}
+// Selempang hitam Gunbai di dada
+targetctx.strokeStyle = '#090d16';
+targetctx.lineWidth = 4;
+targetctx.beginPath();
+targetctx.moveTo(-f * 8, shoulderY + 2);
+targetctx.lineTo(f * 10, hipY - 2);
+targetctx.stroke();
+}
+} else if (id === 'minato') {
+// Rompi hijau Jounin + Jubah putih panjang berkibar motif api merah (gambar 2)
+targetctx.fillStyle = isHit ? '#ffffff' : '#4d7c0f';
+targetctx.fillRect(-8, shoulderY, 16, hipY - shoulderY);
+if (!isHit) {
+const coatWave = Math.sin(this.idleTime * 1.8) * 3;
+targetctx.fillStyle = '#f8fafc';
+targetctx.beginPath();
+targetctx.moveTo(-f * 4, shoulderY - 3);
+targetctx.lineTo(f * 6, shoulderY);
+targetctx.lineTo(f * 2, hipY + 22);
+targetctx.lineTo(-f * 18 + coatWave, hipY + 22);
+targetctx.closePath();
+targetctx.fill();
+// Motif api merah di ujung bawah jubah putih
+targetctx.fillStyle = '#ef4444';
+targetctx.beginPath();
+targetctx.moveTo(-f * 18 + coatWave, hipY + 22);
+targetctx.lineTo(-f * 15 + coatWave, hipY + 11);
+targetctx.lineTo(-f * 11 + coatWave, hipY + 16);
+targetctx.lineTo(-f * 7 + coatWave, hipY + 10);
+targetctx.lineTo(-f * 3 + coatWave, hipY + 16);
+targetctx.lineTo(f * 2, hipY + 22);
+targetctx.closePath();
+targetctx.fill();
+}
+} else if (id === 'sasuke') {
+// Kain bawah biru keabu-abuan + Baju putih/abu kerah tinggi + Tambang ungu (gambar 4)
+if (!isHit) {
+targetctx.fillStyle = '#475569';
+targetctx.beginPath();
+targetctx.moveTo(-8, hipY); targetctx.lineTo(8, hipY);
+targetctx.lineTo(-f * 22, hipY + 24);
+targetctx.lineTo(f * 10, hipY + 18);
+targetctx.closePath();
+targetctx.fill();
+}
+// Baju atas abu-abu terang
+targetctx.fillStyle = isHit ? '#ffffff' : '#cbd5e1';
+targetctx.beginPath();
+targetctx.moveTo(-10, shoulderY - 8);
+targetctx.lineTo(10, shoulderY - 8);
+targetctx.lineTo(8, hipY);
+targetctx.lineTo(-8, hipY);
+targetctx.closePath();
+targetctx.fill();
+if (!isHit) {
+// Tali tambang ungu tebal melingkar di pinggang (gambar 4)
+targetctx.strokeStyle = '#94829b';
+targetctx.lineWidth = 6.5;
+targetctx.beginPath();
+targetctx.moveTo(-9, hipY - 1);
+targetctx.lineTo(9, hipY - 1);
+targetctx.stroke();
+// Simpul ikatan tambang ungu menggantung
+targetctx.beginPath();
+targetctx.arc(-f * 3, hipY + 7, 7, 0, Math.PI * 1.4);
+targetctx.stroke();
+}
+} else if (id === 'dio') {
+    // Kaos dalam hitam ketat + Jaket kuning terbuka + Sabuk hati hijau
+    targetctx.fillStyle = isHit ? '#ffffff' : '#090d16';
+    targetctx.fillRect(-9, shoulderY, 18, hipY - shoulderY + 4);
+    if (!isHit) {
+        // Jaket kuning terbuka di sisi kiri & kanan
+        targetctx.fillStyle = '#eab308';
+        targetctx.fillRect(-11, shoulderY - 2, 6, hipY - shoulderY + 6);
+        targetctx.fillRect(5, shoulderY - 2, 6, hipY - shoulderY + 6);
+        // Sabuk hati hijau di pinggang
+        targetctx.fillStyle = '#16a34a';
+        targetctx.beginPath();
+        targetctx.arc(0, hipY, 5, 0, Math.PI * 2);
+        targetctx.fill();
+    }
+}
+                // ==========================================================
+                // 4. POSISI LENGAN & ANIMASI AYUNAN UNIK TIAP KARAKTER
+                // ==========================================================
+                let hand1X, hand1Y, elbow1Bend = 10;
+                let hand2X, hand2Y, elbow2Bend = 10;
+
+                if (isPunching) {
+                    if (this.attackType === 'high') {
+                        hand1X = f * (14 + atkCurve * 42); hand1Y = shoulderY - 28 * atkCurve; elbow1Bend = (1 - atkCurve) * 12;
+                        hand2X = -f * (12 + atkCurve * 12); hand2Y = shoulderY + 2; elbow2Bend = 12;
+                    } else if (this.attackType === 'low') {
+                        hand1X = f * (14 + atkCurve * 42); hand1Y = shoulderY + 26 * atkCurve; elbow1Bend = (1 - atkCurve) * 12;
+                        hand2X = -f * (12 + atkCurve * 12); hand2Y = shoulderY + 2; elbow2Bend = 12;
+                    } else if (id === 'baki'|| id === 'dio') {
+                        // BAKI: 1. Jab Lurus -> 2. Liver Blow Rendah -> 3. Uppercut Melambung
+                        if (this.punchComboStep === 0) {
+                            hand1X = f * (14 + atkCurve * 46); hand1Y = shoulderY - 8 * atkCurve; elbow1Bend = (1 - atkCurve) * 10;
+                            hand2X = f * 6; hand2Y = shoulderY - 4; elbow2Bend = 14;
+                        } else if (this.punchComboStep === 1) {
+                            hand2X = f * (-6 + atkCurve * 54); hand2Y = shoulderY + 14 * atkCurve; elbow2Bend = (1 - atkCurve) * 15;
+                            hand1X = -f * 10; hand1Y = shoulderY - 6; elbow1Bend = 12;
+                        } else {
+                            // Uppercut dari bawah ke atas
+                            hand1X = f * (16 + Math.sin(atkProgress * Math.PI) * 36);
+                            hand1Y = shoulderY + 22 - atkCurve * 52;
+                            elbow1Bend = 12 - atkCurve * 6;
+                            hand2X = -f * 14; hand2Y = shoulderY + 6; elbow2Bend = 12;
+                        }
+                    } else if (id === 'minato') {
+                        // MINATO: 1. Tusukan Kunai -> 2. Tebasan Silang -> 3. Tebasan Teleportasi
+                        if (this.punchComboStep === 0) {
+                            hand1X = f * (16 + atkCurve * 48); hand1Y = shoulderY - 4; elbow1Bend = (1 - atkCurve) * 8;
+                            hand2X = -f * 14; hand2Y = shoulderY + 4; elbow2Bend = 10;
+                        } else if (this.punchComboStep === 1) {
+                            hand2X = f * (12 + atkCurve * 46); hand2Y = shoulderY - 18 + atkCurve * 34; elbow2Bend = 8;
+                            hand1X = -f * 12; hand1Y = shoulderY - 6; elbow1Bend = 12;
+                        } else {
+                            hand1X = f * (18 + atkCurve * 50); hand1Y = shoulderY - 12 + atkCurve * 16; elbow1Bend = 4;
+                            hand2X = f * (10 + atkCurve * 35); hand2Y = shoulderY + 8; elbow2Bend = 8;
+                        }
+                    } else if (id === 'sasuke') {
+                        // SASUKE: 1. Tebasan Mendatar -> 2. Tebasan Naik -> 3. Tebasan Petir Lebar
+                        if (this.punchComboStep === 0) {
+                            hand1X = f * (14 + atkCurve * 44); hand1Y = shoulderY - 2; elbow1Bend = (1 - atkCurve) * 10;
+                            hand2X = -f * 14; hand2Y = shoulderY + 4; elbow2Bend = 12;
+                        } else if (this.punchComboStep === 1) {
+                            hand1X = f * (12 + atkCurve * 42); hand1Y = shoulderY + 18 - atkCurve * 40; elbow1Bend = 8;
+                            hand2X = -f * 12; hand2Y = shoulderY + 6; elbow2Bend = 12;
+                        } else {
+                            hand1X = f * (18 + atkCurve * 48); hand1Y = shoulderY - 22 + atkCurve * 36; elbow1Bend = 4;
+                            hand2X = -f * 16; hand2Y = shoulderY + 8; elbow2Bend = 10;
+                        }
+                    } else if (id === 'madara') {
+                        // MADARA: 1. Dorongan Gunbai -> 2. Sapuan Samping -> 3. Hantaman Atas ke Bawah
+                        if (this.punchComboStep === 0) {
+                            hand1X = f * (14 + atkCurve * 40); hand1Y = shoulderY - 2; elbow1Bend = (1 - atkCurve) * 12;
+                            hand2X = f * 8; hand2Y = shoulderY + 6; elbow2Bend = 12;
+                        } else if (this.punchComboStep === 1) {
+                            hand1X = f * (10 + atkCurve * 46); hand1Y = shoulderY + 4; elbow1Bend = 6;
+                            hand2X = -f * 14; hand2Y = shoulderY + 4; elbow2Bend = 10;
+                        } else {
+                            // Overhead Slam dengan kedua tangan memegang Gunbai
+                            const slamY = shoulderY - 34 + atkCurve * 52;
+                            hand1X = f * (16 + atkCurve * 44); hand1Y = slamY; elbow1Bend = 5;
+                            hand2X = f * (10 + atkCurve * 38); hand2Y = slamY + 4; elbow2Bend = 7;
+                        }
+                    }
+                } else if (isKicking) {
+                    hand1X = f * 12; hand1Y = shoulderY - 4; elbow1Bend = 11;
+                    hand2X = -f * (14 + 10 * atkCurve); hand2Y = shoulderY + 4; elbow2Bend = 10;
+                } else if (this.skillTimer > 0) {
+                    hand1X = f * 48; hand1Y = shoulderY - 4; elbow1Bend = 2;
+                    hand2X = f * 38; hand2Y = shoulderY + 6; elbow2Bend = 6;
+                } else {
+                    const guardBob = Math.sin(this.idleTime * 1.5) * 2;
+                    hand1X = f * 17; hand1Y = shoulderY - 5 + guardBob; elbow1Bend = 13;
+                    hand2X = f * 7; hand2Y = shoulderY - 9 - guardBob; elbow2Bend = 14;
+                }
+
+                const drawDetailedArm = (hx, hy, bend, isBack) => {
+                    const elbow = getJoint(0, shoulderY + 3, hx, hy, -f, bend);
+                    if (id === 'baki') {
+                        drawSegment(0, shoulderY + 3, elbow.x, elbow.y, 8, isBack ? '#dfa983' : skinColor, '#9a6b4c');
+                        drawSegment(elbow.x, elbow.y, hx, hy, 7.5, isBack ? '#dfa983' : skinColor, '#9a6b4c');
+                        if (!isHit) {
+                            drawSegment(elbow.x + (hx - elbow.x) * 0.55, elbow.y + (hy - elbow.y) * 0.55, hx, hy, 8.5, '#f8fafc');
+                          targetctx.fillStyle = isBack ? '#dfa983' : skinColor;
+                          targetctx.beginPath(); targetctx.arc(hx, hy, 5.5, 0, Math.PI * 2); targetctx.fill();
+                        }
+                    } else if (id === 'madara') {
+                        drawSegment(0, shoulderY + 3, elbow.x, elbow.y, 10, '#991b1b');
+                        drawSegment(elbow.x, elbow.y, hx, hy, 7.5, '#090d16');
+                        if (!isHit) {
+                          targetctx.fillStyle = '#334155';
+                          targetctx.beginPath(); targetctx.arc(hx, hy, 6.5, 0, Math.PI * 2); targetctx.fill();
+                        }
+                    } else if (id === 'minato') {
+                        drawSegment(0, shoulderY + 3, elbow.x, elbow.y, 8, '#1e293b');
+                        drawSegment(elbow.x, elbow.y, hx, hy, 7.5, '#1e293b');
+                        if (!isHit) {
+                          targetctx.fillStyle = skinColor;
+                          targetctx.beginPath(); targetctx.arc(hx, hy, 5, 0, Math.PI * 2); targetctx.fill();
+                        }
+                    } else if (id === 'sasuke') {
+                        drawSegment(0, shoulderY + 3, elbow.x, elbow.y, 8, isBack ? '#dfa983' : skinColor);
+                        drawSegment(elbow.x, elbow.y, hx, hy, 7.5, isBack ? '#dfa983' : skinColor);
+                        if (!isHit) {
+                            drawSegment(elbow.x + (hx - elbow.x) * 0.55, elbow.y + (hy - elbow.y) * 0.55, hx, hy, 8.5, '#1e293b');
+                          targetctx.fillStyle = isBack ? '#dfa983' : skinColor;
+                          targetctx.beginPath(); targetctx.arc(hx, hy, 5, 0, Math.PI * 2); targetctx.fill();
+                        }
+                    } else if (id === 'dio') {
+    drawSegment(0, shoulderY + 3, elbow.x, elbow.y, 8.5, isBack ? '#dfa983' : skinColor);
+    drawSegment(elbow.x, elbow.y, hx, hy, 8, isBack ? '#dfa983' : skinColor);
+    if (!isHit) {
+        drawSegment(elbow.x + (hx - elbow.x) * 0.65, elbow.y + (hy - elbow.y) * 0.65, hx, hy, 9, '#eab308');
+        targetctx.fillStyle = isBack ? '#dfa983' : skinColor;
+        targetctx.beginPath(); targetctx.arc(hx, hy, 5.5, 0, Math.PI * 2); targetctx.fill();
+    }
+}
+                };
+
+                drawDetailedArm(hand2X, hand2Y, elbow2Bend, true);
+                drawDetailedArm(hand1X, hand1Y, elbow1Bend, false);
+
+                // ==========================================================
+                // 5. ANIMASI SENJATA & JEJAK AYUNAN UNIK TIAP KARAKTER
+                // ==========================================================
+                if (!isHit) {
+                    if (id === 'minato') {
+                        const kunaiHandX = (isPunching && this.punchComboStep === 1) ? hand2X : hand1X;
+                        const kunaiHandY = (isPunching && this.punchComboStep === 1) ? hand2Y : hand1Y;
+                        let kunaiAngle = -0.4 * f;
+                        if (isPunching) {
+                            if (this.punchComboStep === 0) kunaiAngle = 0;
+                            else if (this.punchComboStep === 1) kunaiAngle = (atkProgress - 0.5) * 2.2 * f;
+                            else kunaiAngle = (atkProgress * 6) * f; // Kunai berputar cepat
+                        }
+                      targetctx.save();
+                      targetctx.translate(kunaiHandX, kunaiHandY);
+                      targetctx.rotate(kunaiAngle);
+                      targetctx.fillStyle = '#facc15';
+                      targetctx.fillRect(0, -2, f * 10, 4);
+                      targetctx.beginPath();
+                      targetctx.moveTo(f * 10, -5); targetctx.lineTo(f * 25, 0); targetctx.lineTo(f * 10, 5);
+                      targetctx.fill();
+                      targetctx.restore();
+                    } else if (id === 'sasuke') {
+                        if (isPunching) {
+                            let swordAngle = 0;
+                            if (this.punchComboStep === 0) swordAngle = (atkProgress - 0.5) * 1.4;
+                            else if (this.punchComboStep === 1) swordAngle = (0.5 - atkProgress) * 2.2;
+else swordAngle = (atkProgress - 0.4) * 2.8;
+targetctx.save();
+targetctx.translate(hand1X, hand1Y);
+targetctx.rotate(swordAngle * f);
+targetctx.fillStyle = '#1e293b'; targetctx.fillRect(0, -2.5, f * 10, 5);
+targetctx.fillStyle = this.punchComboStep === 2 ? '#e9d5ff' : '#e2e8f0';
+if (this.punchComboStep === 2) {
+targetctx.shadowColor = '#a855f7';
+targetctx.shadowBlur = 14;
+}
+targetctx.fillRect(f * 10, -2, f * 40, 3.5);
+targetctx.restore();
+} else {
+targetctx.save();
+targetctx.translate(0, hipY);
+targetctx.rotate(-0.35 * f);
+targetctx.fillStyle = '#0f172a'; targetctx.fillRect(-f * 32, -2, f * 44, 4.5);
+targetctx.restore();
+}
+} else if (id === 'madara' && isPunching) {
+let gunbaiAngle = 0;
+if (this.punchComboStep === 0) gunbaiAngle = 0.1 * f;
+else if (this.punchComboStep === 1) gunbaiAngle = (atkProgress - 0.5) * 2.0 * f;
+else gunbaiAngle = (-0.9 + atkCurve * 1.5) * f; // Ayunan menghantam dari atas
+targetctx.save();
+targetctx.translate(hand1X, hand1Y);
+targetctx.rotate(gunbaiAngle);
+targetctx.fillStyle = '#291509'; targetctx.fillRect(-f * 8, -2.5, f * 28, 5);
+targetctx.fillStyle = '#d6c7b2'; targetctx.strokeStyle = '#78350f'; targetctx.lineWidth = 2;
+targetctx.beginPath();
+targetctx.arc(f * 22, 0, 13, 0, Math.PI * 2);
+targetctx.arc(f * 36, 0, 11, 0, Math.PI * 2);
+targetctx.fill(); targetctx.stroke();
+targetctx.restore();
+}
+}
+// Jejak ayunan (Slash / Punch Arc)
+if (isKicking && atkCurve > 0.35) {
+targetctx.save();
+targetctx.strokeStyle = this.char.color; targetctx.shadowColor = this.char.color; targetctx.shadowBlur = 15;
+targetctx.globalAlpha = atkCurve; targetctx.lineWidth = this.kickComboStep === 2 ? 5.5 : 3.5;
+targetctx.beginPath();
+if (this.kickComboStep === 0) targetctx.arc(f * 24, hipY - 4, 30, -0.5, 0.7);
+else if (this.kickComboStep === 1) targetctx.arc(f * 20, hipY - 18, 34, -1.2, 0.3);
+else targetctx.arc(f * 28, hipY - 8, 38, -0.8, 0.8);
+targetctx.stroke();
+targetctx.restore();
+}
+if (isPunching && atkCurve > 0.3) {
+targetctx.save();
+targetctx.strokeStyle = this.char.color; targetctx.shadowColor = this.char.color; targetctx.shadowBlur = 15;
+targetctx.globalAlpha = atkCurve;
+targetctx.lineWidth = this.punchComboStep === 2 ? 5.5 : 3.5;
+targetctx.beginPath();
+if (this.attackType === 'high') {
+targetctx.arc(f * 22, shoulderY - 12, 28, -1.3, 0.1);
+} else if (this.attackType === 'low') {
+targetctx.arc(f * 22, shoulderY + 14, 28, -0.1, 1.3);
+} else if (id === 'baki') {
+if (this.punchComboStep === 2) {
+// Busur Uppercut vertikal Baki
+targetctx.arc(f * 26, shoulderY - 6, 30, -1.4 * f, 0.4 * f, f === -1);
+} else {
+const hx = this.punchComboStep === 1 ? hand2X : hand1X;
+const hy = this.punchComboStep === 1 ? hand2Y : hand1Y;
+targetctx.moveTo(hx - f * 24, hy); targetctx.lineTo(hx + f * 18, hy);
+}
+} else if (id === 'sasuke') {
+// Busur tebasan pedang Kusanagi lebar
+const rad = this.punchComboStep === 2 ? 48 : 38;
+targetctx.arc(f * 18, shoulderY, rad, -1.1, 1.1);
+} else if (id === 'madara') {
+// Gelombang angin / api dari Kipas Gunbai
+const rad = this.punchComboStep === 2 ? 54 : 40;
+targetctx.arc(f * 20, shoulderY, rad, -1.2, 1.0);
+} else {
+// Jejak kilat kuning Minato
+targetctx.arc(f * 22, shoulderY, 34, -0.9, 0.9);
+}
+targetctx.stroke();
+targetctx.restore();
+}
+if (this.skillTimer > 0 && (id === 'minato' || id === 'sasuke')) {
+targetctx.fillStyle = '#38bdf8';
+targetctx.beginPath(); targetctx.arc(hand1X, hand1Y, 14, 0, Math.PI * 2); targetctx.fill();
+}
+// ==========================================================
+// 6. KEPALA, IKAT KEPALA & RAMBUT ANIME DETAIL
+// ==========================================================
+targetctx.fillStyle = skinColor;
+targetctx.beginPath();
+targetctx.arc(0, headY, 12.5, 0, Math.PI * 2);
+targetctx.fill();
+if (!isHit && id === 'minato') {
+
+// Ikat kepala biru Minato + plat besi + 2 pita berkibar di belakang (gambar 2)
+targetctx.fillStyle = '#1e3a8a';
+targetctx.fillRect(-12.5, headY - 7, 25, 5.5);
+targetctx.fillStyle = '#e2e8f0';
+targetctx.fillRect(f === 1 ? 2 : -11, headY - 7, 9, 5.5);
+const ribbonWave = Math.sin(this.idleTime * 2.5) * 3;
+targetctx.strokeStyle = '#1e3a8a';
+targetctx.lineWidth = 3.5;
+targetctx.beginPath();
+targetctx.moveTo(-f * 12, headY - 5);
+targetctx.lineTo(-f * 24, headY - 11 + ribbonWave);
+targetctx.moveTo(-f * 12, headY - 4);
+targetctx.lineTo(-f * 22, headY - 3 - ribbonWave);
+targetctx.stroke();
+}
+if (!isHit && id === 'dio') {
+    targetctx.fillStyle = '#16a34a';
+    targetctx.fillRect(-12.5, headY - 7, 25, 4);
+    targetctx.beginPath();
+    targetctx.arc(f * 6, headY - 5, 3.5, 0, Math.PI * 2);
+    targetctx.fill();
+}
+
+this.drawHair(headY, isHit, targetctx);
+// Kerah tinggi baju Sasuke menutupi dagu (gambar 4)
+if (!isHit && id === 'sasuke') {
+targetctx.fillStyle = '#cbd5e1';
+targetctx.beginPath();
+targetctx.moveTo(-11, shoulderY - 9);
+targetctx.lineTo(11, shoulderY - 9);
+targetctx.lineTo(9, shoulderY + 5);
+targetctx.lineTo(-9, shoulderY + 5);
+targetctx.closePath();
+targetctx.fill();
+}
+if (this.isBlocking) {
+targetctx.strokeStyle = '#38bdf8'; targetctx.lineWidth = 3;
+targetctx.beginPath(); targetctx.arc(f * 20, shoulderY + 6, 24, -1.2, 1.2); targetctx.stroke();
+}
+targetctx.restore();
+}
+drawHair(headY, isHit = false, targetctx = ctx) {
+const f = this.facing;
+const style = this.char.hairStyle;
+targetctx.fillStyle = isHit ? '#ffffff' :
+(style === 'minato' || style === 'dio')? '#facc15' :
+style === 'baki' ? '#451a03' : '#090d16';
+targetctx.beginPath();
+if (style === 'minato') {
+// Rambut kuning runcing banyak + jambang panjang di depan telinga (gambar 2)
+targetctx.moveTo(-f * 13, headY - 5);
+targetctx.lineTo(-f * 21, headY - 13);
+targetctx.lineTo(-f * 12, headY - 16);
+targetctx.lineTo(-f * 16, headY - 26);
+targetctx.lineTo(-f * 5, headY - 20);
+targetctx.lineTo(0, headY - 30);
+targetctx.lineTo(f * 7, headY - 20);
+targetctx.lineTo(f * 17, headY - 25);
+targetctx.lineTo(f * 13, headY - 13);
+targetctx.lineTo(f * 20, headY - 8);
+targetctx.lineTo(f * 11, headY - 4);
+// Jambang panjang khas Minato
+targetctx.lineTo(f * 7, headY + 13);
+targetctx.lineTo(f * 3, headY - 2);
+targetctx.lineTo(-f * 6, headY + 11);
+targetctx.closePath();
+} else if (style === 'madara') {
+// Rambut hitam panjang gondrong & berduri lebar di belakang (gambar 1)
+targetctx.moveTo(f * 11, headY - 7);
+targetctx.lineTo(f * 5, headY - 24);
+targetctx.lineTo(-f * 2, headY - 18);
+targetctx.lineTo(-f * 11, headY - 27);
+targetctx.lineTo(-f * 15, headY - 16);
+targetctx.lineTo(-f * 26, headY - 20);
+targetctx.lineTo(-f * 20, headY - 7);
+targetctx.lineTo(-f * 31, headY + 3);
+targetctx.lineTo(-f * 23, headY + 12);
+targetctx.lineTo(-f * 30, headY + 23);
+targetctx.lineTo(-f * 21, headY + 32);
+targetctx.lineTo(-f * 24, headY + 44);
+targetctx.lineTo(-f * 12, headY + 37);
+targetctx.lineTo(-f * 7, headY + 14);
+// Poni samping menutupi sisi wajah
+targetctx.lineTo(f * 4, headY + 10);
+targetctx.lineTo(f * 6, headY - 3);
+targetctx.closePath();
+} else if (style === 'sasuke') {
+// Rambut jabrik belakang + poni menjuntai di dahi (gambar 4)
+targetctx.moveTo(f * 12, headY - 5);
+targetctx.lineTo(f * 6, headY - 18);
+targetctx.lineTo(-f * 4, headY - 19);
+targetctx.lineTo(-f * 17, headY - 22);
+targetctx.lineTo(-f * 14, headY - 13);
+targetctx.lineTo(-f * 24, headY - 12);
+targetctx.lineTo(-f * 16, headY - 4);
+targetctx.lineTo(-f * 22, headY + 4);
+targetctx.lineTo(-f * 11, headY + 7);
+targetctx.lineTo(f * 3, headY + 12);
+targetctx.lineTo(f * 5, headY + 1);
+targetctx.lineTo(f * 11, headY + 10);
+targetctx.closePath();
+} else if (style === 'dio') {
+    // Rambut pirang runcing menyapu ke belakang & atas ala DIO
+    targetctx.moveTo(f * 11, headY - 6);
+    targetctx.lineTo(f * 8, headY - 21);
+    targetctx.lineTo(f * 1, headY - 17);
+    targetctx.lineTo(-f * 4, headY - 26);
+    targetctx.lineTo(-f * 10, headY - 18);
+    targetctx.lineTo(-f * 20, headY - 22);
+    targetctx.lineTo(-f * 16, headY - 9);
+    targetctx.lineTo(-f * 23, headY + 2);
+    targetctx.lineTo(-f * 13, headY + 12);
+    targetctx.lineTo(-f * 6, headY + 4);
+    targetctx.lineTo(f * 5, headY + 6);
+    targetctx.closePath();
+} else {
+// Rambut cokelat berantakan pendek ala Baki (gambar 3)
+targetctx.moveTo(f * 12, headY - 4);
+targetctx.lineTo(f * 9, headY - 17);
+targetctx.lineTo(f * 3, headY - 15);
+targetctx.lineTo(0, headY - 20);
+targetctx.lineTo(-f * 5, headY - 16);
+targetctx.lineTo(-f * 12, headY - 19);
+targetctx.lineTo(-f * 15, headY - 10);
+targetctx.lineTo(-f * 18, headY - 2);
+targetctx.lineTo(-f * 13, headY + 8);
+targetctx.lineTo(-f * 7, headY + 2);
+targetctx.lineTo(f * 2, headY + 5);
+targetctx.lineTo(f * 5, headY - 1);
+targetctx.lineTo(f * 9, headY + 5);
+targetctx.closePath();
+} 
+targetctx.fill();
+}
+               
+        }
+
+        function spawnParticles(x, y, color, count) {
+            for (let i = 0; i < count; i++) {
+                particles.push(new Particle(
+                    x, y,
+                    (Math.random() - 0.5) * 10,
+                    (Math.random() - 0.5) * 10,
+                    color,
+                    Math.random() * 4 + 2,
+                    18
+                ));
+            }
+        }
+
+        function spawnDust(x, y, count) {
+            for (let i = 0; i < count; i++) {
+                particles.push(new Particle(
+                    x + (Math.random() - 0.5) * 20, y,
+                    (Math.random() - 0.5) * 4,
+                    -Math.random() * 2,
+                    '#94a3b8',
+                    3, 15
+                ));
+            }
+        }
+
+        function runAIForFighter(self, enemy) {
+            if (self.hp <= 0 || enemy.hp <= 0) return;
+            const dist = enemy.x - self.x;
+            const absDist = Math.abs(dist);
+
+            if (enemy.attackTimer > 6 && absDist < 95 && Math.random() < 0.4) {
+                self.isBlocking = true;
+                return;
+            } else {
+                self.isBlocking = false;
+            }
+
+            if (absDist > 240 && Math.random() < 0.025) {
+                self.dash(Math.sign(dist));
+            } else if (absDist < 55 && self.hitStun === 0 && Math.random() < 0.015) {
+                self.dash(-Math.sign(dist));
+            }
+
+            if (absDist > 65) {
+                self.move(Math.sign(dist));
+            }
+            if (!enemy.isGrounded && self.isGrounded && Math.random() < 0.05) {
+                self.jump();
+            }
+
+            if (self.energy >= self.char.skillCost && absDist < 220 && Math.random() < 0.03) {
+                self.useSkill(enemy);
+            } else if (absDist <= 88 && Math.random() < 0.14) {
+                const r = Math.random();
+                if (r < 0.45) self.attack('normal');
+                else if (r < 0.75) self.attack('kick');
+                else if (r < 0.90) self.attack('high');
+                else self.attack('low');
+            }
+        }
+
+        function handleInput() {
+            if (isP1AI) {
+                runAIForFighter(p1, p2);
+            } else {
+                p1.isCrouching = !!keys['KeyS'] && p1.isGrounded;
+                p1.isBlocking = !!keys['KeyC'] && p1.isGrounded && p1.attackTimer === 0;
+
+                if (!p1.isBlocking) {
+                    if (keys['KeyA']) p1.move(p1.isCrouching ? -0.4 : -1);
+                    if (keys['KeyD']) p1.move(p1.isCrouching ? 0.4 : 1);
+                }
+                if (keys['KeyW'] && !keys['KeyF']) p1.jump();
+                if (keys['KeyQ']) p1.dash(-1);
+                if (keys['KeyE']) p1.dash(1);
+
+                if (keys['KeyF']) {
+                    if (keys['KeyW']) p1.attack('high');
+                    else if (keys['KeyS']) p1.attack('low');
+                    else p1.attack('normal');
+                }
+                 if (keys['KeyR']) {
+                    if (p1.energy >= 100 && p1.mode === 'NormalMode') {
+                        p1.activateUltimateMode(); // Aktifkan UltimateMode jika penuh 100%
+                    } else {
+                        p1.attack('kick');
+                    }
+                }
+   if (keys['KeyV'] && p1.mode === 'NormalMode' && p1.attackTimer === 0) {
+                    p1.energy = Math.min(100, p1.energy + 0.6);
+                    if (Math.random() < 0.4) spawnParticles(p1.x, p1.y - 40, '#38bdf8', 2);
+                }
+
+                if (keys['KeyG']) p1.useSkill(p2);
+            }
+
+            if (isP2AI) {
+    runAIForFighter(p2, p1);
+} else {
+    const p2Keys = (onlineRole === 'host') ? remoteKeys : keys; // <-- TAMBAHKAN BARIS INI
+
+    p2.isCrouching = !!p2Keys['ArrowDown'] && p2.isGrounded;
+    p2.isBlocking = !!p2Keys['KeyM'] && p2.isGrounded && p2.attackTimer === 0;
+
+    if (!p2.isBlocking) {
+        if (p2Keys['ArrowLeft']) p2.move(p2.isCrouching ? -0.4 : -1);
+        if (p2Keys['ArrowRight']) p2.move(p2.isCrouching ? 0.4 : 1);
+    }
+    if (p2Keys['ArrowUp'] && !p2Keys['KeyK']) p2.jump();
+    if (p2Keys['KeyN']) p2.dash(-1);
+    if (p2Keys['Period']) p2.dash(1);
+
+    if (p2Keys['KeyK']) {
+        if (p2Keys['ArrowUp']) p2.attack('high');
+        else if (p2Keys['ArrowDown']) p2.attack('low');
+        else p2.attack('normal');
+    }
+    if (p2Keys['KeyJ']) p2.attack('kick');
+    if (p2Keys['KeyL']) p2.useSkill(p1);
+    if (p2Keys['KeyU']) p2.activateUltimateMode();
+    if (p2Keys['KeyI'] && p2.mode === 'NormalMode' && p2.attackTimer === 0) {
+        p2.energy = Math.min(100, p2.energy + 0.6);
+        if (Math.random() < 0.4) spawnParticles(p2.x, p2.y - 40, '#38bdf8', 2);
+    }
+}
+        }
+function drawRadialGauge(x, y, percent, isUltimate, label) {
+    const radius = 26;
+    const startAngle = -Math.PI / 2;
+    const endAngle = startAngle + (Math.PI * 2) * (percent / 100);
+
+    ctx.save();
+    // Lingkaran latar belakang gelap
+    ctx.beginPath();
+    ctx.arc(x, y, radius, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+    ctx.fill();
+    ctx.lineWidth = 6;
+    ctx.strokeStyle = '#334155';
+    ctx.stroke();
+
+    // Lingkaran progress biru (berubah emas/menyala saat UltimateMode aktif atau penuh 100%)
+    ctx.beginPath();
+    ctx.arc(x, y, radius, startAngle, endAngle);
+    ctx.lineWidth = 6;
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = isUltimate ? '#facc15' : (percent >= 100 ? '#38bdf8' : '#0284c7');
+    if (isUltimate || percent >= 100) {
+        ctx.shadowColor = isUltimate ? '#facc15' : '#38bdf8';
+        ctx.shadowBlur = 15;
+    }
+    ctx.stroke();
+
+    // Teks persentase di tengah lingkaran
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 12px "Segoe UI", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(Math.floor(percent) + '%', x, y);
+
+    // Label kecil di bawah lingkaran
+    ctx.font = 'bold 10px "Segoe UI", sans-serif';
+    ctx.fillStyle = isUltimate ? '#facc15' : '#94a3b8';
+    ctx.fillText(isUltimate ? 'ULTI ON' : label, x, y + radius + 11);
+    ctx.restore();
+}
+
+
+
+        function updateHUD() {
+            const p1Percent = Math.max(0, (p1.hp / p1.maxHp) * 100);
+            const p2Percent = Math.max(0, (p2.hp / p2.maxHp) * 100);
+
+            document.getElementById('p1-hp').style.width = p1Percent + '%';
+            document.getElementById('p1-hp-text').innerText = Math.ceil(p1.hp) + ' / ' + p1.maxHp;
+            document.getElementById('p1-energy').style.width = p1.energy + '%';
+
+            document.getElementById('p2-hp').style.width = p2Percent + '%';
+            document.getElementById('p2-hp-text').innerText = Math.ceil(p2.hp) + ' / ' + p2.maxHp;
+            document.getElementById('p2-energy').style.width = p2.energy + '%';
+        }
+
+function updateRoundUI() {
+    document.getElementById('round-label').innerText = 'ROUND ' + currentRound;
+    const p1Dots = document.querySelectorAll('#p1-rounds .dot');
+    const p2Dots = document.querySelectorAll('#p2-rounds .dot');
+    p1Dots.forEach((dot, i) => dot.className = i < p1Wins ? 'dot win-p1' : 'dot');
+    p2Dots.forEach((dot, i) => dot.className = i < p2Wins ? 'dot win-p2' : 'dot');
+}
+
+function startGame(resetMatch = true) {
+    if (resetMatch) {
+        p1Wins = 0;
+        p2Wins = 0;
+        currentRound = 1;
+    }
+    updateRoundUI();
+
+    if (animId) cancelAnimationFrame(animId);
+    document.getElementById('winner-overlay').style.display = 'none';
+    p1 = new Stickman(60, CHARACTERS[selectedP1], 1, true);
+    p2 = new Stickman(900, CHARACTERS[selectedP2], -1, false);
+introTimer = 180;
+    document.getElementById('p1-name').innerText = p1.char.name + (isP1AI ? ' [AI]' : '');
+    document.getElementById('p2-name').innerText = p2.char.name + (isP2AI ? ' [AI]' : '');
+    particles = [];
+    projectiles = [];
+    afterimages = [];
+    shockwaves = [];
+    hitStop = 0;
+    gameRunning = true;
+    animId = requestAnimationFrame(gameLoop);
+}
+
+        function gameLoop() {
+            if (!gameRunning) return;
+
+            if (hitStop > 0) {
+                hitStop--;
+                animId = requestAnimationFrame(gameLoop);
+                return;
+            }
+
+          ctx.save();
+            if (screenShake > 0) {
+              ctx.translate((Math.random() - 0.5) * screenShake, (Math.random() - 0.5) * screenShake);
+                screenShake *= 0.85;
+                if (screenShake < 0.5) screenShake = 0;
+            }
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          ctx.fillStyle = '#1e293b';
+          ctx.fillRect(0, GROUND_Y, canvas.width, canvas.height - GROUND_Y);
+          ctx.strokeStyle = '#38bdf8';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(0, GROUND_Y);
+          ctx.lineTo(canvas.width, GROUND_Y);
+          ctx.stroke();
+
+                        // === MULAI DARI SINI ===
+            if (introTimer > 0) {
+                introTimer--;
+
+                // Animasi P1 & P2 berlari masuk dari pinggir layar ke tengah arena
+                if (p1.x < 260) p1.vx = 4.5;
+                if (p2.x > 700) p2.vx = -4.5;
+
+                // Teks hitung mundur
+                if (introTimer > 135) countdownText = '3';
+                else if (introTimer > 90) countdownText = '2';
+                else if (introTimer > 45) countdownText = '1';
+                else countdownText = 'FIGHT!';
+            } else {
+                countdownText = '';
+                handleInput(); // Tombol kontrol baru aktif setelah hitungan selesai
+            }
+            p1.update(p2);
+            p2.update(p1);
+
+            for (let i = afterimages.length - 1; i >= 0; i--) {
+                const img = afterimages[i];
+              ctx.save();
+              ctx.translate(img.x, img.y);
+              ctx.rotate(img.lean);
+              ctx.globalAlpha = img.alpha;
+              ctx.strokeStyle = img.color;
+              ctx.lineWidth = 4;
+              ctx.beginPath();
+              ctx.moveTo(0, -36);
+              ctx.lineTo(0, -68);
+              ctx.stroke();
+              ctx.beginPath();
+              ctx.arc(0, -84, 12, 0, Math.PI * 2);
+              ctx.stroke();
+              ctx.restore();
+
+                img.alpha -= 0.08;
+                if (img.alpha <= 0) afterimages.splice(i, 1);
+            }
+
+            for (let i = projectiles.length - 1; i >= 0; i--) {
+                const proj = projectiles[i];
+                proj.update();
+                proj.draw();
+                const target = proj.owner === p1 ? p2 : p1;
+                if (Math.abs(proj.x - target.x) < 35 && Math.abs(proj.y - (target.y - 45)) < 45) {
+                    target.takeDamage(16, Math.sign(proj.vx) * 14, -4, '#f97316');
+                    spawnParticles(proj.x, proj.y, '#f97316', 25);
+                    projectiles.splice(i, 1);
+                    continue;
+                }
+                if (proj.life <= 0) projectiles.splice(i, 1);
+            }
+if (p1.timeStopTimer > 0 || p2.timeStopTimer > 0) {
+    ctx.fillStyle = 'rgba(234, 179, 8, 0.12)';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+}
+
+            p1.draw();
+            p2.draw();
+ // --- GAMBAR EFEK BENTURAN (IMPACT SHOCKWAVE & FLASH) ---
+            for (let i = shockwaves.length - 1; i >= 0; i--) {
+                const sw = shockwaves[i];
+              ctx.save();
+              ctx.globalAlpha = sw.alpha;
+              ctx.strokeStyle = sw.color;
+              ctx.lineWidth = sw.lineWidth;
+              ctx.beginPath();
+              ctx.arc(sw.x, sw.y, sw.radius, 0, Math.PI * 2);
+              ctx.stroke();
+
+                // Kilatan cahaya putih di pusat pukulan pada frame awal
+                if (sw.isFlash && sw.alpha > 0.65) {
+                  ctx.fillStyle = '#ffffff';
+                  ctx.beginPath();
+                  ctx.arc(sw.x, sw.y, sw.radius * 0.45, 0, Math.PI * 2);
+                  ctx.fill();
+                }
+              ctx.restore();
+
+                sw.radius += (sw.maxRadius - sw.radius) * 0.35;
+                sw.alpha -= 0.12;
+                if (sw.alpha <= 0) shockwaves.splice(i, 1);
+            }
+
+            for (let i = particles.length - 1; i >= 0; i--) {
+                particles[i].update();
+                particles[i].draw();
+                if (particles[i].life <= 0) particles.splice(i, 1);
+            }
+          ctx.restore();
+if (countdownText !== '') {
+    ctx.save();
+    ctx.font = '900 72px "Segoe UI", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = countdownText === 'FIGHT!' ? '#facc15' : '#ffffff';
+    ctx.shadowColor = countdownText === 'FIGHT!' ? '#ef4444' : '#38bdf8';
+    ctx.shadowBlur = 25;
+    ctx.fillText(countdownText, canvas.width / 2, canvas.height / 2 - 30);
+    ctx.restore();
+}
+drawRadialGauge(55, 115, p1.energy, p1.mode === 'UltimateMode', 'CHAKRA [V/R]');
+drawRadialGauge(canvas.width - 55, 115, p2.energy, p2.mode === 'UltimateMode', 'CHAKRA [I/U]');
+
+            updateHUD();
+if (conn && conn.open) {
+    if (onlineRole === 'guest') {
+        // Guest mengirim tombol keyboard/HP miliknya ke Host
+        conn.send({ type: 'keys', keys: {
+            ArrowLeft: keys['ArrowLeft'] || keys['KeyA'],
+            ArrowRight: keys['ArrowRight'] || keys['KeyD'],
+            ArrowUp: keys['ArrowUp'] || keys['KeyW'],
+            ArrowDown: keys['ArrowDown'] || keys['KeyS'],
+            KeyM: keys['KeyM'] || keys['KeyC'],
+            KeyN: keys['KeyN'] || keys['KeyQ'],
+            Period: keys['Period'] || keys['KeyE'],
+            KeyK: keys['KeyK'] || keys['KeyF'],
+            KeyJ: keys['KeyJ'] || keys['KeyR'],
+            KeyL: keys['KeyL'] || keys['KeyG'],
+            KeyU: keys['KeyU'],
+            KeyI: keys['KeyI'] || keys['KeyV']
+        }});
+    } else if (onlineRole === 'host') {
+        // Host mengirim posisi & darah kedua karakter ke Guest
+        conn.send({
+            type: 'sync',
+            p1: { x: p1.x, y: p1.y, hp: p1.hp, energy: p1.energy, facing: p1.facing, mode: p1.mode },
+            p2: { x: p2.x, y: p2.y, hp: p2.hp, energy: p2.energy, facing: p2.facing, mode: p2.mode },
+            introTimer: introTimer,
+            countdownText: countdownText
+        });
+    }
+}
+
+           if (p1.hp <= 0 || p2.hp <= 0) {
+    gameRunning = false;
+    const p1Label = isP1AI ? 'P1 AI' : 'P1';
+    const p2Label = isP2AI ? 'P2 AI' : 'P2';
+    const p1WonRound = p1.hp > 0;
+
+    if (p1WonRound) p1Wins++;
+    else p2Wins++;
+    updateRoundUI();
+
+    // Cek apakah sudah ada yang menang 2 ronde (Best of 3)
+    if (p1Wins >= 2 || p2Wins >= 2) {
+        const winnerText = p1Wins >= 2
+            ? p1.char.name.toUpperCase() + ' (' + p1Label + ') JUARA!'
+            : p2.char.name.toUpperCase() + ' (' + p2Label + ') JUARA!';
+        document.getElementById('winner-text').innerText = winnerText;
+        document.getElementById('winner-overlay').style.display = 'flex';
+    } else {
+        // Jika belum 2 menang, lanjut ke ronde berikutnya setelah 1,5 detik
+        const roundWinner = p1WonRound ? p1.char.name : p2.char.name;
+        document.getElementById('round-label').innerText = roundWinner.toUpperCase() + ' MENANG RONDE ' + currentRound + '!';
+        currentRound++;
+        setTimeout(() => {
+            startGame(false);
+        }, 1500);
+    }
+    return;
+}
+
+            animId = requestAnimationFrame(gameLoop);
+        }
+let peer = null;
+let conn = null;
+let onlineRole = 'offline';
+let remoteKeys = {};
+
+const myRoomId = 'stick-' + Math.floor(1000 + Math.random() * 9000);
+peer = new Peer(myRoomId);
+
+peer.on('open', (id) => {
+    document.getElementById('online-status').innerHTML = `Kode Room Kamu (1P): <strong style="color:#facc15; font-size:1rem;">${id}</strong> (Berikan ke teman)`;
+});
+
+peer.on('connection', (connection) => {
+    conn = connection;
+    onlineRole = 'host';
+    isP2AI = false;
+    document.getElementById('p2-ai-checkbox').checked = false;
+    document.getElementById('online-status').innerHTML = `<span style="color:#4ade80;">✅ Teman terhubung sebagai 2P! Klik Mulai Pertarungan.</span>`;
+    setupConnectionEvents();
+});
+
+function joinOnlineRoom() {
+    const targetId = document.getElementById('join-room-input').value.trim();
+    if (!targetId) return;
+    conn = peer.connect(targetId);
+    conn.on('open', () => {
+        onlineRole = 'guest';
+        isP2AI = false;
+        document.getElementById('p2-ai-checkbox').checked = false;
+        document.getElementById('online-status').innerHTML = `<span style="color:#4ade80;">✅ Terhubung ke Host! Menunggu Host memulai game...</span>`;
+        setupConnectionEvents();
+    });
+}
+
+function setupConnectionEvents() {
+    conn.on('data', (data) => {
+        if (data.type === 'start' && onlineRole === 'guest') {
+            selectedP1 = data.p1Char;
+            selectedP2 = data.p2Char;
+            document.getElementById('select-screen').style.display = 'none';
+            document.getElementById('game-container').style.display = 'block';
+            startGame(true);
+        } else if (data.type === 'keys' && onlineRole === 'host') {
+            remoteKeys = data.keys;
+        } else if (data.type === 'sync' && onlineRole === 'guest') {
+            p1.x = data.p1.x; p1.y = data.p1.y; p1.hp = data.p1.hp; p1.energy = data.p1.energy; p1.facing = data.p1.facing; p1.mode = data.p1.mode;
+            p2.x = data.p2.x; p2.y = data.p2.y; p2.hp = data.p2.hp; p2.energy = data.p2.energy; p2.facing = data.p2.facing; p2.mode = data.p2.mode;
+            introTimer = data.introTimer;
+            countdownText = data.countdownText;
+        }
+    });
+}
+                         updatePreviewCharacters();
+                         renderSelection();
+                         animateCharacterPreview();
+    </script>
+</body>
+</html>
+
