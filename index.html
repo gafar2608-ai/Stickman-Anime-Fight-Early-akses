@@ -2298,10 +2298,14 @@ introTimer = 180;
                 else countdownText = 'FIGHT!';
             } else {
                 countdownText = '';
+                if (onlineRole !== 'guest') {
                 handleInput(); // Tombol kontrol baru aktif setelah hitungan selesai
             }
+}
+if (onlineRole !== 'guest') {
             p1.update(p2);
             p2.update(p1);
+}
 
             for (let i = afterimages.length - 1; i >= 0; i--) {
                 const img = afterimages[i];
@@ -2489,12 +2493,17 @@ function setupConnectionEvents() {
         if (data.type === 'start' && onlineRole === 'guest') {
             selectedP1 = data.p1Char;
             selectedP2 = data.p2Char;
+            isP1AI = false;
+            isP2AI = false;
             document.getElementById('select-screen').style.display = 'none';
             document.getElementById('game-container').style.display = 'block';
+            document.getElementById('p1-controls-text').innerHTML = '<strong>P1 (Host - Online):</strong> Dikendalikan Teman';
+            document.getElementById('p2-controls-text').innerHTML = '<strong>P2 (Kamu - Online):</strong> [◄/►/A/D] Gerak • [▲/W] Lompat • [K/F] Pukul • [J/R] Tendang • [L/G] Jurus';
             startGame(true);
         } else if (data.type === 'keys' && onlineRole === 'host') {
             remoteKeys = data.keys;
         } else if (data.type === 'sync' && onlineRole === 'guest') {
+            if (!p1 || !p2) return;
             p1.x = data.p1.x; p1.y = data.p1.y; p1.hp = data.p1.hp; p1.energy = data.p1.energy; p1.facing = data.p1.facing; p1.mode = data.p1.mode;
             p2.x = data.p2.x; p2.y = data.p2.y; p2.hp = data.p2.hp; p2.energy = data.p2.energy; p2.facing = data.p2.facing; p2.mode = data.p2.mode;
             introTimer = data.introTimer;
