@@ -406,18 +406,28 @@
         <div class="roster-grid" id="roster-grid"></div>
     </div>
 
-    <div style="text-align: center;">
-<div style="background: rgba(15,23,42,0.9); border: 1px solid #38bdf8; border-radius: 10px; padding: 10px; margin-bottom: 12px; text-align: center;">
-    <div style="font-size: 0.85rem; color: #38bdf8; font-weight: bold; margin-bottom: 6px;">🌐 MAIN ONLINE JARAK JAUH (P2P)</div>
-    <div id="online-status" style="font-size: 0.8rem; color: #cbd5e1; margin-bottom: 8px;">Menyiapkan Kode Room kamu...</div>
-    <div style="display: flex; justify-content: center; gap: 8px; flex-wrap: wrap;">
-        <input type="text" id="join-room-input" placeholder="Masukkan Kode Room Teman" style="padding: 6px 10px; border-radius: 6px; border: 1px solid #475569; background: #1e293b; color: white;">
-        <button type="button" onclick="joinOnlineRoom()" style="padding: 6px 14px; border-radius: 6px; border: none; background: #10b981; color: white; font-weight: bold; cursor: pointer;">Gabung ke Teman</button>
-    </div>
-</div>
+        <div style="text-align: center;">
+        <div style="background: rgba(15,23,42,0.9); border: 1px solid #38bdf8; border-radius: 10px; padding: 12px; margin-bottom: 12px; text-align: center;">
+            <div style="font-size: 0.85rem; color: #38bdf8; font-weight: bold; margin-bottom: 6px;">🌐 LOBI MABAR ONLINE (P2P)</div>
+            <div id="online-status" style="font-size: 0.85rem; color: #cbd5e1; margin-bottom: 8px;">Menyiapkan Kode Room kamu...</div>
+            
+            <div id="join-box" style="display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px;">
+                <input type="text" id="join-room-input" placeholder="Masukkan Kode Room Host" style="padding: 6px 10px; border-radius: 6px; border: 1px solid #475569; background: #1e293b; color: white;">
+                <button type="button" onclick="joinOnlineRoom()" style="padding: 6px 14px; border-radius: 6px; border: none; background: #10b981; color: white; font-weight: bold; cursor: pointer;">Masuk Room Host</button>
+            </div>
 
-        <button id="start-btn">MULAI PERTARUNGAN</button>
+            <div id="ready-status-bar" style="display: none; justify-content: center; gap: 20px; font-size: 0.85rem; font-weight: bold; margin-top: 6px;">
+                <span id="p1-ready-label" style="color: #94a3b8;">1P (Host): ⏳ Belum Ready</span>
+                <span id="p2-ready-label" style="color: #94a3b8;">2P (Guest): ⏳ Belum Ready</span>
+            </div>
+        </div>
+
+        <div style="display: flex; justify-content: center; gap: 12px;">
+            <button id="ready-btn" type="button" onclick="toggleReady()" style="display: none; background: #eab308; color: #0f172a; border: none; padding: 14px 32px; font-size: 1.1rem; font-weight: 900; border-radius: 30px; cursor: pointer;">✔ READY!</button>
+            <button id="start-btn">MULAI PERTARUNGAN</button>
+        </div>
     </div>
+
 </div>
 
 
@@ -675,11 +685,16 @@ function renderSelection() {
 
         // Klik Kiri = P1, Klik Kanan = P2
         slot.onclick = () => {
-    if (mobilePickTarget === 2) {
-        selectedP2 = char.id;
-    } else {
-        selectedP1 = char.id;
-    }
+            if (onlineRole === 'host') {
+                selectedP1 = char.id;
+                if (conn && conn.open) conn.send({ type: 'pick', role: 'host', charId: char.id });
+            } else if (onlineRole === 'guest') {
+                selectedP2 = char.id;
+                if (conn && conn.open) conn.send({ type: 'pick', role: 'guest', charId: char.id });
+            } else {
+                if (mobilePickTarget === 2) selectedP2 = char.id;
+                else selectedP1 = char.id;
+            }
 
     updatePreviewCharacters();
     renderSelection();
@@ -701,6 +716,13 @@ function renderSelection() {
         });
 
         document.getElementById('start-btn').addEventListener('click', () => {
+ if (onlineRole === 'host' && (!p1Ready || !p2Ready)) {
+                alert('Tunggu 1P dan 2P menekan tombol READY! terlebih dahulu.');
+                return;
+            }
+            if (onlineRole === 'guest') return; // Hanya Host yang bisa menekan Mulai
+
+            if (audioCtx.state === 'suspended') audioCtx.resume();
             if (audioCtx.state === 'suspended') audioCtx.resume();
             document.getElementById('select-screen').style.display = 'none';
             document.getElementById('game-container').style.display = 'block';
@@ -2458,23 +2480,27 @@ let peer = null;
 let conn = null;
 let onlineRole = 'offline';
 let remoteKeys = {};
+let p1Ready = false;
+let p2Ready = false;
 
 const myRoomId = 'stick-' + Math.floor(1000 + Math.random() * 9000);
 peer = new Peer(myRoomId);
 
 peer.on('open', (id) => {
-    document.getElementById('online-status').innerHTML = `Kode Room Kamu (1P): <strong style="color:#facc15; font-size:1rem;">${id}</strong> (Berikan ke teman)`;
+    document.getElementById('online-status').innerHTML = `Kode Room Kamu (Host 1P): <strong style="color:#facc15; font-size:1.05rem;">${id}</strong>`;
 });
 
+// Saat temanmu masuk ke Room kamu (Kamu = Host / 1P)
 peer.on('connection', (connection) => {
     conn = connection;
     onlineRole = 'host';
     isP2AI = false;
     document.getElementById('p2-ai-checkbox').checked = false;
-    document.getElementById('online-status').innerHTML = `<span style="color:#4ade80;">✅ Teman terhubung sebagai 2P! Klik Mulai Pertarungan.</span>`;
+    enterOnlineLobby('host');
     setupConnectionEvents();
 });
 
+// Saat kamu masuk ke Room temanmu (Kamu = Guest / 2P)
 function joinOnlineRoom() {
     const targetId = document.getElementById('join-room-input').value.trim();
     if (!targetId) return;
@@ -2483,22 +2509,69 @@ function joinOnlineRoom() {
         onlineRole = 'guest';
         isP2AI = false;
         document.getElementById('p2-ai-checkbox').checked = false;
-        document.getElementById('online-status').innerHTML = `<span style="color:#4ade80;">✅ Terhubung ke Host! Menunggu Host memulai game...</span>`;
+        enterOnlineLobby('guest');
         setupConnectionEvents();
+        // Kirim karakter awal milik Guest ke Host
+        conn.send({ type: 'pick', role: 'guest', charId: selectedP2 });
     });
+}
+
+function enterOnlineLobby(role) {
+    document.getElementById('join-box').style.display = 'none';
+    document.getElementById('ready-status-bar').style.display = 'flex';
+    document.getElementById('ready-btn').style.display = 'inline-block';
+
+    if (role === 'host') {
+        document.getElementById('online-status').innerHTML = `<span style="color:#4ade80;">✅ Teman masuk sebagai 2P! Pilih karaktermu lalu klik READY!</span>`;
+    } else {
+        document.getElementById('online-status').innerHTML = `<span style="color:#4ade80;">✅ Berhasil masuk Lobi Host! Pilih karakter 2P lalu klik READY!</span>`;
+        document.getElementById('start-btn').innerText = 'MENUNGGU HOST MULAI...';
+        document.getElementById('start-btn').style.opacity = '0.6';
+    }
+}
+
+function toggleReady() {
+    if (onlineRole === 'host') {
+        p1Ready = !p1Ready;
+        if (conn && conn.open) conn.send({ type: 'ready', role: 'host', status: p1Ready });
+    } else if (onlineRole === 'guest') {
+        p2Ready = !p2Ready;
+        if (conn && conn.open) conn.send({ type: 'ready', role: 'guest', status: p2Ready });
+    }
+    updateReadyUI();
+}
+
+function updateReadyUI() {
+    const btn = document.getElementById('ready-btn');
+    const myReady = onlineRole === 'host' ? p1Ready : p2Ready;
+    btn.innerText = myReady ? '❌ BATAL READY' : '✔ READY!';
+    btn.style.background = myReady ? '#ef4444' : '#eab308';
+    btn.style.color = myReady ? '#ffffff' : '#0f172a';
+
+    document.getElementById('p1-ready-label').innerHTML = p1Ready ? '<span style="color:#4ade80;">1P (Host): ✔ READY!</span>' : '1P (Host): ⏳ Belum Ready';
+    document.getElementById('p2-ready-label').innerHTML = p2Ready ? '<span style="color:#4ade80;">2P (Guest): ✔ READY!</span>' : '2P (Guest): ⏳ Belum Ready';
 }
 
 function setupConnectionEvents() {
     conn.on('data', (data) => {
-        if (data.type === 'start' && onlineRole === 'guest') {
+        if (data.type === 'pick') {
+            if (data.role === 'host') selectedP1 = data.charId;
+            if (data.role === 'guest') selectedP2 = data.charId;
+            updatePreviewCharacters();
+            renderSelection();
+        } else if (data.type === 'ready') {
+            if (data.role === 'host') p1Ready = data.status;
+            if (data.role === 'guest') p2Ready = data.status;
+            updateReadyUI();
+        } else if (data.type === 'start' && onlineRole === 'guest') {
             selectedP1 = data.p1Char;
             selectedP2 = data.p2Char;
             isP1AI = false;
             isP2AI = false;
             document.getElementById('select-screen').style.display = 'none';
             document.getElementById('game-container').style.display = 'block';
-            document.getElementById('p1-controls-text').innerHTML = '<strong>P1 (Host - Online):</strong> Dikendalikan Teman';
-            document.getElementById('p2-controls-text').innerHTML = '<strong>P2 (Kamu - Online):</strong> [◄/►/A/D] Gerak • [▲/W] Lompat • [K/F] Pukul • [J/R] Tendang • [L/G] Jurus';
+            document.getElementById('p1-controls-text').innerHTML = '<strong>P1 (Host):</strong> Dikendalikan Teman';
+            document.getElementById('p2-controls-text').innerHTML = '<strong>P2 (Kamu):</strong> [◄/►] Gerak • [▲] Lompat • [K] Pukul • [J] Tendang • [L] Jurus';
             startGame(true);
         } else if (data.type === 'keys' && onlineRole === 'host') {
             remoteKeys = data.keys;
